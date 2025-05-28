@@ -110,11 +110,84 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(widget.otherUserName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                      const Text('Online', style: TextStyle(color: Colors.grey)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(widget.otherUserName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        const Text('Online', style: TextStyle(color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert),
+                    onSelected: (String value) async {
+                      String? selectedGroup;
+                      if (value == 'trabajo') {
+                        selectedGroup = 'Trabajo';
+                      } else if (value == 'familia') {
+                        selectedGroup = 'Familia';
+                      } else if (value == 'archivado') {
+                        selectedGroup = 'Archivado';
+                      } else if (value == 'ninguno') {
+                        selectedGroup = null;
+                      }
+
+                      // Actualizar el grupo del chat para el usuario actual
+                      await _chatRef.child('userGroups').child(currentUser!.uid).set(selectedGroup);
+                      
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(selectedGroup != null 
+                              ? 'Chat movido a $selectedGroup' 
+                              : 'Chat movido a Todos'),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      }
+                    },
+                    itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                      const PopupMenuItem<String>(
+                        value: 'trabajo',
+                        child: Row(
+                          children: [
+                            Icon(Icons.work, color: Colors.blue),
+                            SizedBox(width: 8),
+                            Text('Trabajo'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'familia',
+                        child: Row(
+                          children: [
+                            Icon(Icons.family_restroom, color: Colors.green),
+                            SizedBox(width: 8),
+                            Text('Familia'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'archivado',
+                        child: Row(
+                          children: [
+                            Icon(Icons.archive, color: Colors.orange),
+                            SizedBox(width: 8),
+                            Text('Archivado'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'ninguno',
+                        child: Row(
+                          children: [
+                            Icon(Icons.folder_open, color: Colors.grey),
+                            SizedBox(width: 8),
+                            Text('Sin grupo'),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ],

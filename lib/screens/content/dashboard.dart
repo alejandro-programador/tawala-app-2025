@@ -14,6 +14,20 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final currentUser = FirebaseAuth.instance.currentUser;
   final DatabaseReference _messagesRef = FirebaseDatabase.instance.ref().child('messages');
+  int _selectedTabIndex = 0;
+
+  String _getGroupForTab(int index) {
+    switch (index) {
+      case 1:
+        return 'Trabajo';
+      case 2:
+        return 'Familia';
+      case 3:
+        return 'Archivado';
+      default:
+        return 'Todo';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -154,16 +168,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 8.0),
               child: DefaultTabController(
                 length: 4,
-                child: TabBar(
-                  labelColor: Colors.black,
-                  unselectedLabelColor: Colors.grey,
-                  indicatorColor: Colors.black,
-                  isScrollable: true,
-                  tabs: const [
-                    Tab(text: 'Todo'),
-                    Tab(text: 'Trabajo'),
-                    Tab(text: 'Familia'),
-                    Tab(text: 'Archivado'),
+                child: Column(
+                  children: [
+                    TabBar(
+                      labelColor: Colors.black,
+                      unselectedLabelColor: Colors.grey,
+                      indicatorColor: Colors.black,
+                      isScrollable: true,
+                      onTap: (index) {
+                        setState(() {
+                          _selectedTabIndex = index;
+                        });
+                      },
+                      tabs: const [
+                        Tab(text: 'Todo'),
+                        Tab(text: 'Trabajo'),
+                        Tab(text: 'Familia'),
+                        Tab(text: 'Archivado'),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -230,7 +253,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       try {
                         final chatData = chat.value as Map<dynamic, dynamic>;
                         final users = chatData['users'] as Map<dynamic, dynamic>;
-                        return users.containsKey(currentUser!.uid);
+                        
+                        // Verificar si el usuario es participante del chat
+                        if (!users.containsKey(currentUser!.uid)) {
+                          return false;
+                        }
+
+                        // Si estamos en la pestaña "Todo", mostrar todos los chats
+                        if (_selectedTabIndex == 0) {
+                          return true;
+                        }
+
+                        // Obtener el grupo del chat para el usuario actual
+                        final userGroups = chatData['userGroups'] as Map<dynamic, dynamic>?;
+                        final userGroup = userGroups?[currentUser!.uid] as String?;
+                        
+                        // Comparar con el grupo seleccionado
+                        return userGroup == _getGroupForTab(_selectedTabIndex);
                       } catch (e) {
                         print('Error al procesar chat ${chat.key}: $e');
                         return false;
