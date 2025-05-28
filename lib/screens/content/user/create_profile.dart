@@ -60,8 +60,13 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
         fullName: _fullNameController.text.trim(),
         phone: _phoneController.text.trim(),
         email: _emailController.text.trim(),
-        profileImageUrl: defaultImageUrl,
       );
+
+      // Actualizar la imagen de perfil y el estado de completado en Firestore
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+        'profileImageUrl': defaultImageUrl,
+        'profileCompleted': true,
+      });
 
       if (mounted) {
         Navigator.pushReplacementNamed(context, AppRoutes.dashboard);

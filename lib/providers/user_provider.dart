@@ -38,25 +38,31 @@ class UserProvider with ChangeNotifier {
   Future<void> updateUserProfile({
     required String fullName,
     required String phone,
-    required String email,
-    String? profileImageUrl,
+    String? email,
   }) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) throw Exception('Usuario no autenticado');
+
+      final userData = {
         'fullName': fullName,
         'phone': phone,
-        'email': email,
-        if (profileImageUrl != null) 'profileImageUrl': profileImageUrl,
-        'profileCompleted': true,
-      });
+        if (email != null) 'email': email,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update(userData);
 
       _fullName = fullName;
       _phone = phone;
-      _email = email;
-      if (profileImageUrl != null) _profileImageUrl = profileImageUrl;
-      _profileCompleted = true;
+      if (email != null) _email = email;
       notifyListeners();
+    } catch (e) {
+      print('Error updating user profile: $e');
+      rethrow;
     }
   }
 } 

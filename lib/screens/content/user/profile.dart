@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
+import 'package:tawalaapp/screens/content/user/edit_profile.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -26,6 +27,31 @@ class ProfileScreen extends StatelessWidget {
                           onPressed: () => Navigator.of(context).pop(),
                         ),
                         const Spacer(),
+                        PopupMenuButton<String>(
+                          icon: const Icon(Icons.settings, size: 22),
+                          onSelected: (String value) {
+                            if (value == 'edit_profile') {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const EditProfileScreen(),
+                                ),
+                              );
+                            }
+                          },
+                          itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                            const PopupMenuItem<String>(
+                              value: 'edit_profile',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.edit, size: 20),
+                                  SizedBox(width: 8),
+                                  Text('Editar Perfil'),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
