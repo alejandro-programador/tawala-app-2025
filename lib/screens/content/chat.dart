@@ -1,7 +1,87 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
 
-class ChatScreen extends StatelessWidget {
-  const ChatScreen({Key? key}) : super(key: key);
+class ChatScreen extends StatefulWidget {
+  final String otherUserId;
+  final String otherUserName;
+  final String otherUserImageUrl;
+
+  const ChatScreen({
+    Key? key,
+    required this.otherUserId,
+    required this.otherUserName,
+    required this.otherUserImageUrl,
+  }) : super(key: key);
+
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final TextEditingController _messageController = TextEditingController();
+  final DatabaseReference _messagesRef = FirebaseDatabase.instance.ref().child('messages');
+  final currentUser = FirebaseAuth.instance.currentUser;
+  late String chatId;
+  late DatabaseReference _chatRef;
+
+  @override
+  void initState() {
+    super.initState();
+    // Crear un ID único para el chat entre los dos usuarios
+    chatId = _getChatId(currentUser!.uid, widget.otherUserId);
+    _chatRef = _messagesRef.child(chatId);
+    _initializeChat();
+  }
+
+  String _getChatId(String uid1, String uid2) {
+    // Asegurarse de que el chatId siempre tenga el mismo formato
+    final sortedIds = [uid1, uid2]..sort();
+    return '${sortedIds[0]}-${sortedIds[1]}';
+  }
+
+  Future<void> _initializeChat() async {
+    // Verificar si el chat ya existe
+    final chatSnapshot = await _chatRef.get();
+    if (!chatSnapshot.exists) {
+      // Si no existe, crear la estructura inicial del chat
+      await _chatRef.set({
+        'users': {
+          currentUser!.uid: true,
+          widget.otherUserId: true,
+        },
+        'lastMessage': {
+          'text': '',
+          'timestamp': ServerValue.timestamp,
+          'senderId': currentUser!.uid,
+        },
+        'createdAt': ServerValue.timestamp,
+      });
+    }
+  }
+
+  void _sendMessage() async {
+    if (_messageController.text.trim().isEmpty) return;
+
+    final messageRef = _chatRef.child('messages').push();
+    final message = {
+      'text': _messageController.text.trim(),
+      'senderId': currentUser!.uid,
+      'timestamp': ServerValue.timestamp,
+    };
+
+    // Actualizar el mensaje y el último mensaje en una sola transacción
+    await _chatRef.update({
+      'messages/${messageRef.key}': message,
+      'lastMessage': {
+        'text': message['text'],
+        'timestamp': message['timestamp'],
+        'senderId': message['senderId'],
+      },
+    });
+
+    _messageController.clear();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,17 +102,19 @@ class ChatScreen extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: Colors.grey[300],
                       shape: BoxShape.circle,
+                      image: DecorationImage(
+                        image: NetworkImage(widget.otherUserImageUrl),
+                        fit: BoxFit.cover,
+                      ),
                     ),
-                    child: const Center(child: Text('40 × 40', style: TextStyle(fontSize: 10, color: Colors.grey))),
                   ),
                   const SizedBox(width: 10),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
-                      Text('Sarah Wilson', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                      Text('Online', style: TextStyle(color: Colors.grey)),
+                    children: [
+                      Text(widget.otherUserName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      const Text('Online', style: TextStyle(color: Colors.grey)),
                     ],
                   ),
                 ],
@@ -41,27 +123,43 @@ class ChatScreen extends StatelessWidget {
             const Divider(height: 1),
             // Chat messages
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: _messageBubble(
-                      text: 'Hey there!',
-                      time: '09:30',
-                      isMe: false,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: _messageBubble(
-                      text: 'How are you doing today?',
-                      time: '09:31',
-                      isMe: true,
-                    ),
-                  ),
-                ],
+              child: StreamBuilder(
+                stream: _chatRef.child('messages').orderByChild('timestamp').onValue,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(child: Text('Error: ${snapshot.error}'));
+                  }
+
+                  if (!snapshot.hasData || snapshot.data?.snapshot.value == null) {
+                    return const Center(child: Text('No hay mensajes'));
+                  }
+
+                  final messages = Map<String, dynamic>.from(
+                    (snapshot.data!.snapshot.value as Map<dynamic, dynamic>)
+                        .map((key, value) => MapEntry(key.toString(), value)),
+                  );
+
+                  final messageList = messages.entries.toList()
+                    ..sort((a, b) => (a.value['timestamp'] as int).compareTo(b.value['timestamp'] as int));
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: messageList.length,
+                    itemBuilder: (context, index) {
+                      final message = messageList[index].value as Map<dynamic, dynamic>;
+                      final isMe = message['senderId'] == currentUser!.uid;
+
+                      return Align(
+                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        child: _messageBubble(
+                          text: message['text'].toString(),
+                          time: _formatTimestamp(message['timestamp'] as int),
+                          isMe: isMe,
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
             ),
             // Message input
@@ -83,6 +181,7 @@ class ChatScreen extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
+                      controller: _messageController,
                       decoration: const InputDecoration(
                         hintText: 'Type a message...',
                         border: InputBorder.none,
@@ -97,7 +196,7 @@ class ChatScreen extends StatelessWidget {
                     ),
                     child: IconButton(
                       icon: const Icon(Icons.send, color: Colors.black),
-                      onPressed: () {},
+                      onPressed: _sendMessage,
                     ),
                   ),
                 ],
@@ -107,6 +206,17 @@ class ChatScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatTimestamp(int timestamp) {
+    final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
   }
 }
 
@@ -131,7 +241,7 @@ Widget _messageBubble({required String text, required String time, required bool
       children: [
         Text(
           text,
-          style: TextStyle(
+          style: const TextStyle(
             color: Colors.black,
             fontSize: 15,
           ),

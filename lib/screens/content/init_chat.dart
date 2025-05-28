@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'chat.dart';
 
-class InitChatScreen extends StatelessWidget {
+class InitChatScreen extends StatefulWidget {
   const InitChatScreen({Key? key}) : super(key: key);
+
+  @override
+  State<InitChatScreen> createState() => _InitChatScreenState();
+}
+
+class _InitChatScreenState extends State<InitChatScreen> {
+  String? selectedUserId;
 
   @override
   Widget build(BuildContext context) {
@@ -97,44 +105,100 @@ class InitChatScreen extends StatelessWidget {
                     return const Center(child: Text('No hay usuarios disponibles'));
                   }
 
-                  return ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    itemCount: users.length,
-                    itemBuilder: (context, index) {
-                      final userData = users[index].data() as Map<String, dynamic>;
-                      print('Usuario $index: $userData'); // Log para ver los datos del usuario
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                          itemCount: users.length,
+                          itemBuilder: (context, index) {
+                            final userData = users[index].data() as Map<String, dynamic>;
+                            final userId = users[index].id;
+                            final isSelected = userId == selectedUserId;
 
-                      return ListTile(
-                        title: Text(userData['fullName'] ?? 'Sin nombre'),
-                        subtitle: Text(userData['email'] ?? 'Sin email'),
-                      );
-                    },
+                            return Container(
+                              margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected ? Colors.pinkAccent : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: ListTile(
+                                selected: false,
+                                selectedTileColor: Colors.transparent,
+                                onTap: () {
+                                  setState(() {
+                                    selectedUserId = isSelected ? null : userId;
+                                  });
+                                },
+                                leading: Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    image: DecorationImage(
+                                      image: NetworkImage(
+                                        userData['profileImageUrl'] ?? 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
+                                      ),
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                                title: Text(
+                                  userData['fullName'] ?? 'Sin nombre',
+                                  style: TextStyle(
+                                    color: isSelected ? Colors.white : Colors.black,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  userData['email'] ?? 'Sin email',
+                                  style: TextStyle(
+                                    color: isSelected ? Colors.white70 : Colors.grey,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: ElevatedButton(
+                            onPressed: selectedUserId != null ? () {
+                              final selectedUserData = users.firstWhere((doc) => doc.id == selectedUserId).data() as Map<String, dynamic>;
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ChatScreen(
+                                    otherUserId: selectedUserId!,
+                                    otherUserName: selectedUserData['fullName'] ?? 'Sin nombre',
+                                    otherUserImageUrl: selectedUserData['profileImageUrl'] ?? 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+                                  ),
+                                ),
+                              );
+                            } : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: selectedUserId != null ? Colors.greenAccent : Colors.grey,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: const Text(
+                              'Iniciar chat',
+                              style: TextStyle(fontSize: 18, color: Colors.black, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),
             ),
           ],
-        ),
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.greenAccent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              elevation: 0,
-            ),
-            child: const Text(
-              'Iniciar chat',
-              style: TextStyle(fontSize: 18, color: Colors.black, fontWeight: FontWeight.bold),
-            ),
-          ),
         ),
       ),
     );
