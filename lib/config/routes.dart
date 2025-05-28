@@ -3,6 +3,7 @@ import 'package:tawalaapp/screens/content/dashboard.dart';
 import 'package:tawalaapp/screens/content/user/create_profile.dart';
 import 'package:tawalaapp/screens/auth/login.dart';
 import 'package:tawalaapp/screens/content/init_chat.dart';
+import 'package:tawalaapp/screens/content/user/profile.dart';
 
 class AppRoutes {
   // Auth routes
@@ -41,13 +42,7 @@ class AppRoutes {
     } else if (routeName == initChat) {
       return MaterialPageRoute(builder: (_) => const InitChatScreen());
     } else if (routeName == profile) {
-      return MaterialPageRoute(
-        builder: (_) => Scaffold(
-          body: Center(
-            child: Text('Profile Screen - To be implemented'),
-          ),
-        ),
-      );
+      return MaterialPageRoute(builder: (_) => const ProfileScreen());
     } else if (routeName == settings) {
       return MaterialPageRoute(
         builder: (_) => Scaffold(

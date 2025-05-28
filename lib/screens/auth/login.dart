@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:provider/provider.dart';
 import 'package:tawalaapp/config/routes.dart';
 import 'package:tawalaapp/screens/home_screen.dart';
 import '../content/user/profile.dart';
 import '../content/user/create_profile.dart';
+import 'package:tawalaapp/providers/user_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -57,6 +59,9 @@ class _LoginScreenState extends State<LoginScreen> {
         });
         return;
       }
+
+      // Cargar datos del usuario en el provider
+      await Provider.of<UserProvider>(context, listen: false).loadUserData();
 
       // Verificar si el perfil está completo
       final userData = userDoc.data() as Map<String, dynamic>;

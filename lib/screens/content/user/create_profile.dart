@@ -3,7 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:path/path.dart' as path;
+import 'package:provider/provider.dart';
 import 'package:tawalaapp/config/routes.dart';
+import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:io';
 import 'profile.dart';
@@ -53,14 +55,13 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
       // Usar la URL de Unsplash directamente
       const String defaultImageUrl = 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D';
 
-      // Guardar datos en Firestore
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'fullName': _fullNameController.text.trim(),
-        'phone': _phoneController.text.trim(),
-        'email': _emailController.text.trim(),
-        'profileCompleted': true,
-        'profileImageUrl': defaultImageUrl,
-      });
+      // Actualizar el perfil usando el provider
+      await Provider.of<UserProvider>(context, listen: false).updateUserProfile(
+        fullName: _fullNameController.text.trim(),
+        phone: _phoneController.text.trim(),
+        email: _emailController.text.trim(),
+        profileImageUrl: defaultImageUrl,
+      );
 
       if (mounted) {
         Navigator.pushReplacementNamed(context, AppRoutes.dashboard);

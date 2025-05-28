@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:tawalaapp/config/routes.dart';
 import 'chat.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -62,6 +63,55 @@ class _DashboardScreenState extends State<DashboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12),
               child: Row(
                 children: [
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.settings, size: 22),
+                    onSelected: (String value) {
+                      switch (value) {
+                        case 'profile':
+                          Navigator.pushNamed(context, AppRoutes.profile);
+                          break;
+                        case 'settings':
+                          // Implementar configuración
+                          break;
+                        case 'help':
+                          // Implementar ayuda
+                          break;
+                      }
+                    },
+                    itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                      const PopupMenuItem<String>(
+                        value: 'profile',
+                        child: Row(
+                          children: [
+                            Icon(Icons.person, size: 20),
+                            SizedBox(width: 8),
+                            Text('Mi Perfil'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'settings',
+                        child: Row(
+                          children: [
+                            Icon(Icons.settings, size: 20),
+                            SizedBox(width: 8),
+                            Text('Configuración'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem<String>(
+                        value: 'help',
+                        child: Row(
+                          children: [
+                            Icon(Icons.help_outline, size: 20),
+                            SizedBox(width: 8),
+                            Text('Ayuda'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
                       decoration: InputDecoration(
