@@ -1,10 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'chat.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({Key? key}) : super(key: key);
 
   @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  final currentUser = FirebaseAuth.instance.currentUser;
+  final DatabaseReference _messagesRef = FirebaseDatabase.instance.ref().child('messages');
+
+  @override
   Widget build(BuildContext context) {
+    if (currentUser == null) {
+      return const Scaffold(
+        body: Center(
+          child: Text('Debes iniciar sesión para ver los chats'),
+        ),
+      );
+    }
+
     return Scaffold(
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
@@ -151,21 +171,165 @@ class DashboardScreen extends StatelessWidget {
             const SizedBox(height: 8),
             // Chat list
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                children: [
-                  _chatItem(selected: false, unread: 2),
-                  _chatItem(selected: true, unread: 2),
-                  _chatItem(selected: false, unread: 0, typing: true),
-                  _chatItem(selected: false, unread: 0),
-                ],
+              child: StreamBuilder(
+                stream: _messagesRef.orderByChild('lastMessage/timestamp').onValue,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    print('Error en StreamBuilder: ${snapshot.error}');
+                    return Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Error al cargar los chats: ${snapshot.error}',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.red),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () {
+                              setState(() {}); // Forzar actualización
+                            },
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (!snapshot.hasData || snapshot.data?.snapshot.value == null) {
+                    return const Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey),
+                          SizedBox(height: 16),
+                          Text(
+                            'No hay chats disponibles',
+                            style: TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  try {
+                    final chats = Map<String, dynamic>.from(
+                      (snapshot.data!.snapshot.value as Map<dynamic, dynamic>)
+                          .map((key, value) => MapEntry(key.toString(), value)),
+                    );
+
+                    // Filtrar chats donde el usuario actual es participante
+                    final userChats = chats.entries.where((chat) {
+                      try {
+                        final chatData = chat.value as Map<dynamic, dynamic>;
+                        final users = chatData['users'] as Map<dynamic, dynamic>;
+                        return users.containsKey(currentUser!.uid);
+                      } catch (e) {
+                        print('Error al procesar chat ${chat.key}: $e');
+                        return false;
+                      }
+                    }).toList();
+
+                    // Ordenar por timestamp del último mensaje (descendente)
+                    userChats.sort((a, b) {
+                      try {
+                        final aTimestamp = (a.value['lastMessage']['timestamp'] as int?) ?? 0;
+                        final bTimestamp = (b.value['lastMessage']['timestamp'] as int?) ?? 0;
+                        return bTimestamp.compareTo(aTimestamp);
+                      } catch (e) {
+                        print('Error al ordenar chats: $e');
+                        return 0;
+                      }
+                    });
+
+                    if (userChats.isEmpty) {
+                      return const Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey),
+                            SizedBox(height: 16),
+                            Text(
+                              'No tienes chats activos',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    return ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                      itemCount: userChats.length,
+                      itemBuilder: (context, index) {
+                        try {
+                          final chat = userChats[index];
+                          final chatData = chat.value as Map<dynamic, dynamic>;
+                          final lastMessage = chatData['lastMessage'] as Map<dynamic, dynamic>;
+                          final otherUserId = (chatData['users'] as Map<dynamic, dynamic>)
+                              .keys
+                              .firstWhere((uid) => uid != currentUser!.uid);
+
+                          return FutureBuilder<DocumentSnapshot>(
+                            future: FirebaseFirestore.instance.collection('users').doc(otherUserId).get(),
+                            builder: (context, userSnapshot) {
+                              if (!userSnapshot.hasData) {
+                                return const SizedBox.shrink();
+                              }
+
+                              final userData = userSnapshot.data!.data() as Map<String, dynamic>;
+                              final unreadCount = 0;
+
+                              return _chatItem(
+                                selected: false,
+                                unread: unreadCount,
+                                name: userData['fullName'] ?? 'Sin nombre',
+                                lastMessage: lastMessage['text'] ?? '',
+                                imageUrl: userData['profileImageUrl'] ?? 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => ChatScreen(
+                                        otherUserId: otherUserId,
+                                        otherUserName: userData['fullName'] ?? 'Sin nombre',
+                                        otherUserImageUrl: userData['profileImageUrl'] ?? 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        } catch (e) {
+                          print('Error al construir chat item: $e');
+                          return const SizedBox.shrink();
+                        }
+                      },
+                    );
+                  } catch (e) {
+                    print('Error al procesar datos: $e');
+                    return Center(
+                      child: Text('Error al procesar los datos: $e'),
+                    );
+                  }
+                },
               ),
             ),
           ],
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: () {},
+        onPressed: () {
+          Navigator.pushNamed(context, '/init-chat');
+        },
         backgroundColor: Colors.black,
         child: const Icon(Icons.add, color: Colors.white),
       ),
@@ -174,7 +338,14 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
-Widget _chatItem({bool selected = false, int unread = 0, bool typing = false}) {
+Widget _chatItem({
+  required bool selected,
+  required int unread,
+  required String name,
+  required String lastMessage,
+  required String imageUrl,
+  required VoidCallback onTap,
+}) {
   return Container(
     margin: const EdgeInsets.symmetric(vertical: 6),
     decoration: BoxDecoration(
@@ -182,19 +353,24 @@ Widget _chatItem({bool selected = false, int unread = 0, bool typing = false}) {
       borderRadius: BorderRadius.circular(16),
     ),
     child: ListTile(
+      onTap: onTap,
       leading: Container(
         width: 48,
         height: 48,
         decoration: BoxDecoration(
-          color: Colors.grey[300],
           shape: BoxShape.circle,
+          image: DecorationImage(
+            image: NetworkImage(imageUrl),
+            fit: BoxFit.cover,
+          ),
         ),
-        child: const Center(child: Text('48 × 48', style: TextStyle(fontSize: 10, color: Colors.grey))),
       ),
-      title: const Text('Floyd Miles', style: TextStyle(fontWeight: FontWeight.bold)),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(
-        typing ? 'Typing...' : 'Please help me find a gold',
+        lastMessage,
         style: TextStyle(color: selected ? Colors.white : Colors.black),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,

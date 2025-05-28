@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (mounted) {
         // Redirigir según el estado del perfil
-        Navigator.pushReplacementNamed(context, profileCompleted ? AppRoutes.initChat : AppRoutes.createProfile);
+        Navigator.pushReplacementNamed(context, profileCompleted ? AppRoutes.dashboard : AppRoutes.createProfile);
       }
     } on FirebaseAuthException catch (e) {
       String errorMessage;
