@@ -15,6 +15,213 @@ import 'package:url_launcher/url_launcher_string.dart';
 import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 import 'dart:async';
 
+class StatusViewer extends StatefulWidget {
+  final List<Map<String, dynamic>> statuses;
+  final String userName;
+  final String userImageUrl;
+
+  const StatusViewer({
+    Key? key,
+    required this.statuses,
+    required this.userName,
+    required this.userImageUrl,
+  }) : super(key: key);
+
+  @override
+  State<StatusViewer> createState() => _StatusViewerState();
+}
+
+class _StatusViewerState extends State<StatusViewer> {
+  late PageController _pageController;
+  int _currentIndex = 0;
+  Timer? _timer;
+  bool _isPaused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController();
+    _startTimer();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    if (!_isPaused) {
+      _timer = Timer(const Duration(seconds: 10), () {
+        if (_currentIndex < widget.statuses.length - 1) {
+          _pageController.nextPage(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+          );
+        } else {
+          Navigator.pop(context);
+        }
+      });
+    }
+  }
+
+  void _onPageChanged(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+    _startTimer();
+  }
+
+  String _getTimeAgo(DateTime dateTime) {
+    final now = DateTime.now();
+    final difference = now.difference(dateTime);
+
+    if (difference.inDays > 0) {
+      return '${difference.inDays}d';
+    } else if (difference.inHours > 0) {
+      return '${difference.inHours}h';
+    } else if (difference.inMinutes > 0) {
+      return '${difference.inMinutes}m';
+    } else {
+      return 'now';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(
+        children: [
+          // Status content
+          PageView.builder(
+            controller: _pageController,
+            onPageChanged: _onPageChanged,
+            itemCount: widget.statuses.length,
+            itemBuilder: (context, index) {
+              final status = widget.statuses[index];
+              return GestureDetector(
+                onTapDown: (_) {
+                  setState(() {
+                    _isPaused = true;
+                  });
+                  _timer?.cancel();
+                },
+                onTapUp: (_) {
+                  setState(() {
+                    _isPaused = false;
+                  });
+                  _startTimer();
+                },
+                child: InteractiveViewer(
+                  child: Image.network(
+                    status['originalUrl'] ?? '',
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Center(
+                        child: CircularProgressIndicator(
+                          value: loadingProgress.expectedTotalBytes != null
+                              ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                              : null,
+                          color: Colors.white,
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Center(
+                        child: Icon(Icons.error_outline, size: 48, color: Colors.red),
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+          // Header
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.7),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundImage: NetworkImage(widget.userImageUrl),
+                    radius: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.userName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          _getTimeAgo((widget.statuses[_currentIndex]['createdAt'] as Timestamp).toDate()),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Progress indicators
+          Positioned(
+            top: 80,
+            left: 0,
+            right: 0,
+            child: Row(
+              children: List.generate(
+                widget.statuses.length,
+                (index) => Expanded(
+                  child: Container(
+                    height: 2,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    decoration: BoxDecoration(
+                      color: index <= _currentIndex
+                          ? Colors.white
+                          : Colors.white.withOpacity(0.3),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class StatusScreen extends StatefulWidget {
   const StatusScreen({Key? key}) : super(key: key);
 
@@ -382,7 +589,7 @@ class _StatusScreenState extends State<StatusScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.error_outline, size: 48, color: Colors.red),
+                                const Icon(Icons.error_outline, size: 48, color: Colors.red),
                                 const SizedBox(height: 16),
                                 Text(
                                   '${languageProvider.getText('error_loading')}: ${snapshot.error}',
@@ -403,7 +610,7 @@ class _StatusScreenState extends State<StatusScreen> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.circle_outlined, size: 48, color: Colors.grey),
+                                const Icon(Icons.circle_outlined, size: 48, color: Colors.grey),
                                 const SizedBox(height: 16),
                                 Text(
                                   languageProvider.getText('no_status'),
@@ -417,17 +624,29 @@ class _StatusScreenState extends State<StatusScreen> {
                           );
                         }
 
+                        // Agrupar estados por usuario
+                        final Map<String, List<Map<String, dynamic>>> groupedStatuses = {};
+                        for (var doc in snapshot.data!.docs) {
+                          final data = doc.data() as Map<String, dynamic>;
+                          final userId = data['userId'] as String;
+                          if (!groupedStatuses.containsKey(userId)) {
+                            groupedStatuses[userId] = [];
+                          }
+                          groupedStatuses[userId]!.add(data);
+                        }
+
                         return ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                          itemCount: snapshot.data!.docs.length,
+                          itemCount: groupedStatuses.length,
                           itemBuilder: (context, index) {
-                            final status = snapshot.data!.docs[index];
-                            final data = status.data() as Map<String, dynamic>;
+                            final userId = groupedStatuses.keys.elementAt(index);
+                            final userStatuses = groupedStatuses[userId]!;
+                            final latestStatus = userStatuses.first;
 
                             return FutureBuilder<DocumentSnapshot>(
                               future: FirebaseFirestore.instance
                                   .collection('users')
-                                  .doc(data['userId'])
+                                  .doc(userId)
                                   .get(),
                               builder: (context, userSnapshot) {
                                 if (!userSnapshot.hasData) {
@@ -435,51 +654,22 @@ class _StatusScreenState extends State<StatusScreen> {
                                 }
 
                                 final userData = userSnapshot.data!.data() as Map<String, dynamic>;
-                                final createdAt = (data['createdAt'] as Timestamp).toDate();
+                                final createdAt = (latestStatus['createdAt'] as Timestamp).toDate();
                                 final timeAgo = _getTimeAgo(createdAt);
 
                                 return _statusItem(
-                                  selected: data['userId'] == currentUser?.uid,
+                                  selected: userId == currentUser?.uid,
                                   name: userData['fullName'] ?? 'Sin nombre',
                                   time: timeAgo,
-                                  imageUrl: data['thumbnailUrl'] ?? '',
+                                  imageUrl: latestStatus['thumbnailUrl'] ?? '',
                                   onTap: () {
-                                    // Mostrar la imagen original en un diálogo
-                                    showDialog(
-                                      context: context,
-                                      builder: (context) => Dialog(
-                                        child: Stack(
-                                          children: [
-                                            InteractiveViewer(
-                                              child: Image.network(
-                                                data['originalUrl'] ?? '',
-                                                fit: BoxFit.contain,
-                                                loadingBuilder: (context, child, loadingProgress) {
-                                                  if (loadingProgress == null) return child;
-                                                  return Center(
-                                                    child: CircularProgressIndicator(
-                                                      value: loadingProgress.expectedTotalBytes != null
-                                                          ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
-                                                          : null,
-                                                    ),
-                                                  );
-                                                },
-                                                errorBuilder: (context, error, stackTrace) {
-                                                  return const Center(
-                                                    child: Icon(Icons.error_outline, size: 48, color: Colors.red),
-                                                  );
-                                                },
-                                              ),
-                                            ),
-                                            Positioned(
-                                              top: 8,
-                                              right: 8,
-                                              child: IconButton(
-                                                icon: const Icon(Icons.close, color: Colors.white),
-                                                onPressed: () => Navigator.pop(context),
-                                              ),
-                                            ),
-                                          ],
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => StatusViewer(
+                                          statuses: userStatuses,
+                                          userName: userData['fullName'] ?? 'Sin nombre',
+                                          userImageUrl: userData['profileImageUrl'] ?? '',
                                         ),
                                       ),
                                     );
