@@ -1,0 +1,49 @@
+{
+  "project_info": {
+    "project_number": "980453575681",
+    "firebase_url": "https://tawala-app-default-rtdb.firebaseio.com",
+    "project_id": "tawala-app",
+    "storage_bucket": "tawala-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:980453575681:android:9187968e7fae71d9ee0400",
+        "android_client_info": {
+          "package_name": "com.example.tawalaads"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgP83vZjVsJ8qOfWAeQsqXYpaLh_pvMnk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:980453575681:android:4314786fb6c6ab21ee0400",
+        "android_client_info": {
+          "package_name": "com.example.tawalaapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgP83vZjVsJ8qOfWAeQsqXYpaLh_pvMnk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
