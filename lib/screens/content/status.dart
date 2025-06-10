@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/providers/language_provider.dart';
+import 'package:tawalaapp/utils/image_utils.dart';
 import 'dart:io';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
@@ -145,17 +146,29 @@ class _StatusScreenState extends State<StatusScreen> {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('Usuario no autenticado');
 
-      // Subir imagen a Firebase Storage
-      final file = File(image.path);
-      final fileName = '${const Uuid().v4()}${path.extension(image.path)}';
-      final ref = FirebaseStorage.instance.ref().child('status').child(fileName);
-      await ref.putFile(file);
-      final imageUrl = await ref.getDownloadURL();
+      // Procesar la imagen para crear thumbnail
+      final File originalFile = File(image.path);
+      final File thumbnailFile = await ImageUtils.createThumbnail(originalFile);
+      
+      // Generar nombres únicos para los archivos
+      final String fileName = '${const Uuid().v4()}${path.extension(image.path)}';
+      final String thumbnailFileName = 'thumb_$fileName';
+
+      // Subir thumbnail a Firebase Storage
+      final thumbnailRef = FirebaseStorage.instance.ref().child('status').child(thumbnailFileName);
+      await thumbnailRef.putFile(thumbnailFile);
+      final thumbnailUrl = await thumbnailRef.getDownloadURL();
+
+      // Subir imagen original a Firebase Storage
+      final originalRef = FirebaseStorage.instance.ref().child('status').child(fileName);
+      await originalRef.putFile(originalFile);
+      final originalUrl = await originalRef.getDownloadURL();
 
       // Guardar estado en Firestore
       await FirebaseFirestore.instance.collection('status').add({
         'userId': user.uid,
-        'imageUrl': imageUrl,
+        'thumbnailUrl': thumbnailUrl,
+        'originalUrl': originalUrl,
         'createdAt': FieldValue.serverTimestamp(),
         'expiresAt': Timestamp.fromDate(DateTime.now().add(const Duration(hours: 24))),
       });
@@ -169,6 +182,7 @@ class _StatusScreenState extends State<StatusScreen> {
         );
       }
     } catch (e) {
+      print('Error creating status: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -428,9 +442,47 @@ class _StatusScreenState extends State<StatusScreen> {
                                   selected: data['userId'] == currentUser?.uid,
                                   name: userData['fullName'] ?? 'Sin nombre',
                                   time: timeAgo,
-                                  imageUrl: data['imageUrl'],
+                                  imageUrl: data['thumbnailUrl'] ?? '',
                                   onTap: () {
-                                    // TODO: Implementar vista de estado individual
+                                    // Mostrar la imagen original en un diálogo
+                                    showDialog(
+                                      context: context,
+                                      builder: (context) => Dialog(
+                                        child: Stack(
+                                          children: [
+                                            InteractiveViewer(
+                                              child: Image.network(
+                                                data['originalUrl'] ?? '',
+                                                fit: BoxFit.contain,
+                                                loadingBuilder: (context, child, loadingProgress) {
+                                                  if (loadingProgress == null) return child;
+                                                  return Center(
+                                                    child: CircularProgressIndicator(
+                                                      value: loadingProgress.expectedTotalBytes != null
+                                                          ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                                                          : null,
+                                                    ),
+                                                  );
+                                                },
+                                                errorBuilder: (context, error, stackTrace) {
+                                                  return const Center(
+                                                    child: Icon(Icons.error_outline, size: 48, color: Colors.red),
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                            Positioned(
+                                              top: 8,
+                                              right: 8,
+                                              child: IconButton(
+                                                icon: const Icon(Icons.close, color: Colors.white),
+                                                onPressed: () => Navigator.pop(context),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
                                   },
                                 );
                               },
@@ -549,14 +601,45 @@ Widget _statusItem({
         decoration: BoxDecoration(
           color: Colors.grey[300],
           shape: BoxShape.circle,
-          image: DecorationImage(
-            image: NetworkImage(imageUrl),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Image.network(
+            imageUrl,
             fit: BoxFit.cover,
+            loadingBuilder: (context, child, loadingProgress) {
+              if (loadingProgress == null) return child;
+              return Center(
+                child: CircularProgressIndicator(
+                  value: loadingProgress.expectedTotalBytes != null
+                      ? loadingProgress.cumulativeBytesLoaded / loadingProgress.expectedTotalBytes!
+                      : null,
+                  strokeWidth: 2,
+                ),
+              );
+            },
+            errorBuilder: (context, error, stackTrace) {
+              return const Center(
+                child: Icon(
+                  Icons.image,
+                  color: Colors.grey,
+                  size: 24,
+                ),
+              );
+            },
           ),
         ),
       ),
-      title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(time, style: const TextStyle(color: Colors.grey)),
+      title: Text(
+        name,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        time,
+        style: const TextStyle(color: Colors.grey),
+      ),
     ),
   );
 }
