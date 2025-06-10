@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as path;
+import 'package:uuid/uuid.dart';
+import 'package:tawalaapp/utils/image_utils.dart';
+import 'dart:io';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({Key? key}) : super(key: key);
@@ -16,6 +22,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _emailController;
   bool _isLoading = false;
   String? _errorMessage;
+  final _picker = ImagePicker();
+  File? _selectedImage;
 
   @override
   void initState() {
@@ -24,6 +32,57 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _fullNameController = TextEditingController(text: userProvider.fullName);
     _phoneController = TextEditingController(text: userProvider.phone);
     _emailController = TextEditingController(text: userProvider.email);
+  }
+
+  Future<void> _pickImage() async {
+    try {
+      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al seleccionar la imagen: $e')),
+      );
+    }
+  }
+
+  Future<String?> _uploadImage() async {
+    if (_selectedImage == null) return null;
+
+    try {
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      final userId = userProvider.userId;
+      if (userId == null) throw Exception('Usuario no autenticado');
+
+      print('Iniciando procesamiento de imagen...');
+      // Crear thumbnail de la imagen
+      final thumbnailFile = await ImageUtils.createThumbnail(_selectedImage!);
+      print('Thumbnail creado exitosamente');
+
+      final fileName = '${const Uuid().v4()}${path.extension(_selectedImage!.path)}';
+      final ref = FirebaseStorage.instance.ref().child('users/profile_photo').child(fileName);
+      
+      print('Iniciando subida a Firebase Storage...');
+      // Subir el thumbnail en lugar de la imagen original
+      await ref.putFile(thumbnailFile);
+      print('Imagen subida exitosamente');
+      
+      final downloadUrl = await ref.getDownloadURL();
+      print('URL de descarga obtenida: $downloadUrl');
+      return downloadUrl;
+    } catch (e) {
+      print('Error al subir la imagen: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al subir la imagen: $e'),
+          duration: const Duration(seconds: 20),
+        ),
+      );
+      return null;
+    }
   }
 
   Future<void> _updateProfile() async {
@@ -35,10 +94,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
 
     try {
+      String? newImageUrl;
+      if (_selectedImage != null) {
+        newImageUrl = await _uploadImage();
+      }
+
       await Provider.of<UserProvider>(context, listen: false).updateUserProfile(
         fullName: _fullNameController.text.trim(),
         phone: _phoneController.text.trim(),
-        email: null, // No actualizamos el email
+        email: null,
+        profileImageUrl: newImageUrl,
       );
 
       if (mounted) {
@@ -97,22 +162,50 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Center(
                     child: Consumer<UserProvider>(
                       builder: (context, userProvider, child) {
-                        return Container(
-                          width: 120,
-                          height: 120,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            shape: BoxShape.circle,
-                            image: userProvider.profileImageUrl != null
-                                ? DecorationImage(
-                                    image: NetworkImage(userProvider.profileImageUrl!),
-                                    fit: BoxFit.cover,
-                                  )
-                                : null,
+                        return GestureDetector(
+                          onTap: _pickImage,
+                          child: Stack(
+                            children: [
+                              Container(
+                                width: 120,
+                                height: 120,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[300],
+                                  shape: BoxShape.circle,
+                                  image: _selectedImage != null
+                                      ? DecorationImage(
+                                          image: FileImage(_selectedImage!),
+                                          fit: BoxFit.cover,
+                                        )
+                                      : userProvider.profileImageUrl != null
+                                          ? DecorationImage(
+                                              image: NetworkImage(userProvider.profileImageUrl!),
+                                              fit: BoxFit.cover,
+                                            )
+                                          : null,
+                                ),
+                                child: (_selectedImage == null && userProvider.profileImageUrl == null)
+                                    ? const Center(child: Text('120 × 120', style: TextStyle(fontSize: 16, color: Colors.grey)))
+                                    : null,
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.pinkAccent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          child: userProvider.profileImageUrl == null
-                              ? const Center(child: Text('120 × 120', style: TextStyle(fontSize: 16, color: Colors.grey)))
-                              : null,
                         );
                       },
                     ),

@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:tawalaapp/config/routes.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:uuid/uuid.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:tawalaapp/utils/image_utils.dart';
 import 'dart:io';
 import 'profile.dart';
 
@@ -24,6 +26,8 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
   final TextEditingController _emailController = TextEditingController();
   bool _isLoading = false;
   String? _errorMessage;
+  final _picker = ImagePicker();
+  File? _selectedImage;
 
   @override
   void initState() {
@@ -40,6 +44,45 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
     }
   }
 
+  Future<void> _pickImage() async {
+    try {
+      final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+      if (image != null) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al seleccionar la imagen: $e')),
+      );
+    }
+  }
+
+  Future<String?> _uploadImage() async {
+    if (_selectedImage == null) return null;
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) throw Exception('Usuario no autenticado');
+
+      // Crear thumbnail de la imagen
+      final thumbnailFile = await ImageUtils.createThumbnail(_selectedImage!);
+
+      final fileName = '${const Uuid().v4()}${path.extension(_selectedImage!.path)}';
+      final ref = FirebaseStorage.instance.ref().child('users/profile_photo').child(fileName);
+      
+      // Subir el thumbnail en lugar de la imagen original
+      await ref.putFile(thumbnailFile);
+      return await ref.getDownloadURL();
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error al subir la imagen: $e')),
+      );
+      return null;
+    }
+  }
+
   Future<void> _createProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -52,19 +95,24 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('Usuario no autenticado');
 
-      // Usar la URL de Unsplash directamente
-      const String defaultImageUrl = 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D';
+      String? profileImageUrl;
+      if (_selectedImage != null) {
+        profileImageUrl = await _uploadImage();
+      } else {
+        // Usar la URL de Unsplash como imagen por defecto
+        profileImageUrl = 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D';
+      }
 
       // Actualizar el perfil usando el provider
       await Provider.of<UserProvider>(context, listen: false).updateUserProfile(
         fullName: _fullNameController.text.trim(),
         phone: _phoneController.text.trim(),
         email: _emailController.text.trim(),
+        profileImageUrl: profileImageUrl,
       );
 
-      // Actualizar la imagen de perfil y el estado de completado en Firestore
+      // Actualizar el estado de completado en Firestore
       await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'profileImageUrl': defaultImageUrl,
         'profileCompleted': true,
       });
 
@@ -116,21 +164,45 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                   const SizedBox(height: 16),
                   // Avatar
                   Center(
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 120,
-                          height: 120,
-                          decoration: BoxDecoration(
-                            color: Colors.grey[300],
-                            shape: BoxShape.circle,
-                            image: const DecorationImage(
-                              image: NetworkImage('https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'),
-                              fit: BoxFit.cover,
+                    child: GestureDetector(
+                      onTap: _pickImage,
+                      child: Stack(
+                        children: [
+                          Container(
+                            width: 120,
+                            height: 120,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[300],
+                              shape: BoxShape.circle,
+                              image: _selectedImage != null
+                                  ? DecorationImage(
+                                      image: FileImage(_selectedImage!),
+                                      fit: BoxFit.cover,
+                                    )
+                                  : const DecorationImage(
+                                      image: NetworkImage('https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'),
+                                      fit: BoxFit.cover,
+                                    ),
                             ),
                           ),
-                        ),
-                      ],
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Colors.pinkAccent,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),

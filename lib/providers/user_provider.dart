@@ -52,6 +52,7 @@ class UserProvider with ChangeNotifier {
     required String fullName,
     required String phone,
     String? email,
+    String? profileImageUrl,
   }) async {
     try {
       final user = FirebaseAuth.instance.currentUser;
@@ -61,6 +62,7 @@ class UserProvider with ChangeNotifier {
         'fullName': fullName,
         'phone': phone,
         if (email != null) 'email': email,
+        if (profileImageUrl != null) 'profileImageUrl': profileImageUrl,
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
@@ -72,6 +74,7 @@ class UserProvider with ChangeNotifier {
       _fullName = fullName;
       _phone = phone;
       if (email != null) _email = email;
+      if (profileImageUrl != null) _profileImageUrl = profileImageUrl;
       notifyListeners();
     } catch (e) {
       print('Error updating user profile: $e');
