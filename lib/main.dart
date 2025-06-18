@@ -36,7 +36,7 @@ class MyApp extends StatelessWidget {
                 scaffoldBackgroundColor: Colors.grey[100],
                 visualDensity: VisualDensity.adaptivePlatformDensity,
               ),
-              initialRoute: AppRoutes.login,
+              initialRoute: AppRoutes.splash,
               onGenerateRoute: AppRoutes.generateRoute,
             ),
           );

@@ -8,8 +8,12 @@ import 'package:tawalaapp/screens/content/user/profile.dart';
 import 'package:tawalaapp/screens/auth/verify_code.dart';
 import 'package:tawalaapp/screens/crypt/decrypt.dart';
 import 'package:tawalaapp/screens/crypt/encrypt.dart';
+import 'package:tawalaapp/screens/splash_screen.dart';
 
 class AppRoutes {
+  // Splash route
+  static const String splash = '/splash';
+  
   // Auth routes
   static const String login = '/login';
   static const String register = '/register';
@@ -32,7 +36,9 @@ class AppRoutes {
       return _buildErrorRoute();
     }
 
-    if (routeName == login) {
+    if (routeName == splash) {
+      return MaterialPageRoute(builder: (_) => const SplashScreen());
+    } else if (routeName == login) {
       return MaterialPageRoute(builder: (_) => const LoginScreen());
     } else if (routeName == register) {
       return MaterialPageRoute(builder: (_) => const RegisterScreen());

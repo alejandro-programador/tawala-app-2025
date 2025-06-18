@@ -3,9 +3,46 @@ import 'package:provider/provider.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/screens/content/user/edit_profile.dart';
 import 'package:tawalaapp/providers/language_provider.dart';
+import 'package:tawalaapp/config/routes.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({Key? key}) : super(key: key);
+
+  Future<void> _showLogoutDialog(BuildContext context) async {
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Cerrar Sesión'),
+          content: const Text('¿Estás seguro de que quieres cerrar sesión?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancelar'),
+            ),
+            TextButton(
+              onPressed: () async {
+                Navigator.of(context).pop();
+                try {
+                  await Provider.of<UserProvider>(context, listen: false).signOut();
+                  if (context.mounted) {
+                    Navigator.pushReplacementNamed(context, AppRoutes.login);
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error al cerrar sesión: $e')),
+                    );
+                  }
+                }
+              },
+              child: const Text('Cerrar Sesión', style: TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +75,8 @@ class ProfileScreen extends StatelessWidget {
                                   builder: (context) => const EditProfileScreen(),
                                 ),
                               );
+                            } else if (value == 'logout') {
+                              _showLogoutDialog(context);
                             }
                           },
                           itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -48,6 +87,16 @@ class ProfileScreen extends StatelessWidget {
                                   Icon(Icons.edit, size: 20),
                                   SizedBox(width: 8),
                                   Text('Editar Perfil'),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem<String>(
+                              value: 'logout',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.logout, size: 20, color: Colors.red),
+                                  SizedBox(width: 8),
+                                  Text('Cerrar Sesión', style: TextStyle(color: Colors.red)),
                                 ],
                               ),
                             ),

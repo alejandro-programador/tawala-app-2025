@@ -111,10 +111,8 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
         profileImageUrl: profileImageUrl,
       );
 
-      // Actualizar el estado de completado en Firestore
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'profileCompleted': true,
-      });
+      // Marcar el perfil como completado usando el provider
+      await Provider.of<UserProvider>(context, listen: false).markProfileAsCompleted();
 
       if (mounted) {
         Navigator.pushReplacementNamed(context, AppRoutes.dashboard);

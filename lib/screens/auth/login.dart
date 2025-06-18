@@ -7,6 +7,7 @@ import 'package:tawalaapp/screens/home_screen.dart';
 import '../content/user/profile.dart';
 import '../content/user/create_profile.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
+import 'package:tawalaapp/services/auth_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({Key? key}) : super(key: key);
@@ -31,10 +32,10 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      // Intentar iniciar sesión
-      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: _emailController.text.trim(),
-        password: _passwordController.text.trim(),
+      // Intentar iniciar sesión usando AuthService
+      final credential = await AuthService.signInWithEmailAndPassword(
+        _emailController.text.trim(),
+        _passwordController.text.trim(),
       );
 
       // Verificar si el email está verificado
@@ -47,12 +48,9 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       // Verificar si el usuario existe en Firestore
-      final userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(credential.user!.uid)
-          .get();
+      final userExists = await AuthService.userExistsInFirestore(credential.user!.uid);
 
-      if (!userDoc.exists) {
+      if (!userExists) {
         await FirebaseAuth.instance.signOut();
         setState(() {
           _errorMessage = 'Error: Usuario no encontrado en la base de datos.';
@@ -60,12 +58,14 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      // Sincronizar datos del usuario
+      await AuthService.syncUserData(credential.user!.uid);
+
       // Cargar datos del usuario en el provider
       await Provider.of<UserProvider>(context, listen: false).loadUserData();
 
       // Verificar si el perfil está completo
-      final userData = userDoc.data() as Map<String, dynamic>;
-      final bool profileCompleted = userData['profileCompleted'] ?? false;
+      final profileCompleted = await AuthService.isProfileCompleted(credential.user!.uid);
 
       if (mounted) {
         // Redirigir según el estado del perfil
