@@ -70,9 +70,6 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     
     // Solo limpiar texto normal
-    // Eliminar espacios en blanco al inicio y final
-    text = text.trim();
-    
     // Eliminar caracteres de nueva línea y tabulaciones
     text = text.replaceAll(RegExp(r'[\n\r\t]'), ' ');
     
@@ -328,20 +325,18 @@ class _ChatScreenState extends State<ChatScreen> {
                       minLines: 1,
                       textInputAction: TextInputAction.newline,
                       keyboardType: TextInputType.multiline,
-                      enableInteractiveSelection: false,
                       onChanged: (value) {
-                        // Solo limpiar si no es un mensaje encriptado
-                        if (!_isEncryptedMessage(value)) {
-                          if (value != _cleanPastedText(value)) {
-                            final cleanedValue = _cleanPastedText(value);
-                            if (cleanedValue != value) {
-                              _messageController.value = TextEditingValue(
-                                text: cleanedValue,
-                                selection: TextSelection.fromPosition(
-                                  TextPosition(offset: cleanedValue.length),
-                                ),
-                              );
-                            }
+                        // Solo limpiar si parece ser texto pegado (contiene saltos de línea o tabulaciones)
+                        if (!_isEncryptedMessage(value) && 
+                            (value.contains('\n') || value.contains('\r') || value.contains('\t'))) {
+                          final cleanedValue = _cleanPastedText(value);
+                          if (cleanedValue != value) {
+                            _messageController.value = TextEditingValue(
+                              text: cleanedValue,
+                              selection: TextSelection.fromPosition(
+                                TextPosition(offset: cleanedValue.length),
+                              ),
+                            );
                           }
                         }
                       },
