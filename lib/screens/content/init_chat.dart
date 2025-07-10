@@ -20,6 +20,7 @@ class _InitChatScreenState extends State<InitChatScreen> {
   String error = '';
   bool loading = true;
   String? selectedUserId;
+  String searchQuery = '';
 
   @override
   void initState() {
@@ -87,73 +88,229 @@ class _InitChatScreenState extends State<InitChatScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Contactos en la app")),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance.collection('users').snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text('Error al cargar usuarios: ${snapshot.error}'));
-          }
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final users = (snapshot.data?.docs ?? []).where((doc) {
-            final userData = doc.data() as Map<String, dynamic>;
-            final userPhone = userData['phone'] ?? '';
-            final normalizedUserPhone = normalizePhone(userPhone);
-            return _normalizedContactPhones.contains(normalizedUserPhone);
-          }).toList();
-
-          if (users.isEmpty) {
-            return Center(child: Text(languageProvider.getText('no_chats')));
-          }
-
-          return ListView.builder(
-            itemCount: users.length,
-            itemBuilder: (context, index) {
-              final userData = users[index].data() as Map<String, dynamic>;
-              final userId = users[index].id;
-              return ListTile(
-                selected: userId == selectedUserId,
-                onTap: () {
-                  setState(() {
-                    selectedUserId = userId == selectedUserId ? null : userId;
-                  });
-                },
-                leading: CircleAvatar(
-                  backgroundImage: NetworkImage(
-                    userData['profileImageUrl'] ?? 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
-                ),
-                title: Text(userData['fullName'] ?? 'Sin nombre'),
-                subtitle: Text(userData['email'] ?? 'Sin email'),
-                trailing: userId == selectedUserId
-                    ? ElevatedButton(
-                        onPressed: () {
-                          final selectedUserDoc = users.firstWhere(
-                            (doc) => doc.id == selectedUserId,
-                            orElse: () => users.first,
-                          );
-                          if (selectedUserDoc == null) return;
-                          final selectedUserData = selectedUserDoc.data() as Map<String, dynamic>;
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ChatScreen(
-                                otherUserId: selectedUserId!,
-                                otherUserName: selectedUserData['fullName'] ?? 'Sin nombre',
-                                otherUserImageUrl: selectedUserData['profileImageUrl'] ?? '',
+                  Expanded(
+                    child: TextField(
+                      onChanged: (value) {
+                        setState(() {
+                          searchQuery = value;
+                        });
+                      },
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search, size: 22),
+                        hintText: languageProvider.getText('search_contacts'),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 0),
+                        filled: true,
+                        fillColor: Colors.grey[100],
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  PopupMenuButton<String>(
+                    offset: const Offset(0, 40),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3C0),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                        child: Text(
+                          languageProvider.currentLanguage,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        ),
+                      ),
+                    ),
+                    onSelected: (String language) {
+                      languageProvider.setLanguage(language);
+                    },
+                    itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(
+                        value: 'ES',
+                        child: Row(
+                          children: [
+                            Text('ES', style: TextStyle(
+                              fontWeight: languageProvider.currentLanguage == 'ES' ? FontWeight.bold : FontWeight.normal,
+                            )),
+                            if (languageProvider.currentLanguage == 'ES')
+                              const Padding(
+                                padding: EdgeInsets.only(left: 8.0),
+                                child: Icon(Icons.check, size: 16),
                               ),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'EN',
+                        child: Row(
+                          children: [
+                            Text('EN', style: TextStyle(
+                              fontWeight: languageProvider.currentLanguage == 'EN' ? FontWeight.bold : FontWeight.normal,
+                            )),
+                            if (languageProvider.currentLanguage == 'EN')
+                              const Padding(
+                                padding: EdgeInsets.only(left: 8.0),
+                                child: Icon(Icons.check, size: 16),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Text(
+                languageProvider.getText('start_chat'),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
+              ),
+            ),
+            const SizedBox(height: 12),
+            // Contact list
+            Expanded(
+              child: StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance.collection('users').snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Center(child: Text('Error al cargar usuarios: ${snapshot.error}'));
+                  }
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  final users = (snapshot.data?.docs ?? []).where((doc) {
+                    final userData = doc.data() as Map<String, dynamic>;
+                    final userPhone = userData['phone'] ?? '';
+                    final normalizedUserPhone = normalizePhone(userPhone);
+                    return _normalizedContactPhones.contains(normalizedUserPhone);
+                  }).where((doc) {
+                    if (searchQuery.isEmpty) return true;
+                    final userData = doc.data() as Map<String, dynamic>;
+                    final name = (userData['fullName'] ?? '').toString().toLowerCase();
+                    final email = (userData['email'] ?? '').toString().toLowerCase();
+                    final query = searchQuery.toLowerCase();
+                    return name.contains(query) || email.contains(query);
+                  }).toList();
+                  if (users.isEmpty) {
+                    return Center(child: Text(languageProvider.getText('no_chats')));
+                  }
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                          itemCount: users.length,
+                          itemBuilder: (context, index) {
+                            final userData = users[index].data() as Map<String, dynamic>;
+                            final userId = users[index].id;
+                            final isSelected = userId == selectedUserId;
+                            return Container(
+                              margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected ? Colors.pinkAccent : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: ListTile(
+                                selected: false,
+                                selectedTileColor: Colors.transparent,
+                                onTap: () {
+                                  setState(() {
+                                    selectedUserId = isSelected ? null : userId;
+                                  });
+                                },
+                                leading: Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    image: DecorationImage(
+                                      image: NetworkImage(
+                                        userData['profileImageUrl'] ?? 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D'
+                                      ),
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                                title: Text(
+                                  userData['fullName'] ?? 'Sin nombre',
+                                  style: TextStyle(
+                                    color: isSelected ? Colors.white : Colors.black,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  userData['email'] ?? 'Sin email',
+                                  style: TextStyle(
+                                    color: isSelected ? Colors.white70 : Colors.grey,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(16.0),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 56,
+                          child: ElevatedButton(
+                            onPressed: selectedUserId != null ? () {
+                              final selectedUserDoc = users.firstWhere(
+                                (doc) => doc.id == selectedUserId,
+                                orElse: () => users.first,
+                              );
+                              if (selectedUserDoc == null) return;
+                              final selectedUserData = selectedUserDoc.data() as Map<String, dynamic>;
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ChatScreen(
+                                    otherUserId: selectedUserId!,
+                                    otherUserName: selectedUserData['fullName'] ?? 'Sin nombre',
+                                    otherUserImageUrl: selectedUserData['profileImageUrl'] ?? '',
+                                  ),
+                                ),
+                              );
+                            } : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: selectedUserId != null ? Colors.greenAccent : Colors.grey,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              elevation: 0,
                             ),
-                          );
-                        },
-                        child: Text(languageProvider.getText('start_chat')),
-                      )
-                    : null,
-              );
-            },
-          );
-        },
+                            child: Text(
+                              languageProvider.getText('start_chat'),
+                              style: const TextStyle(fontSize: 18, color: Colors.black, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

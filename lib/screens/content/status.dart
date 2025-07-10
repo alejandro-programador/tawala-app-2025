@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/providers/language_provider.dart';
 import 'package:tawalaapp/utils/image_utils.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'dart:io';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
@@ -236,6 +238,12 @@ class _StatusScreenState extends State<StatusScreen> {
   final LayerLink _layerLink = LayerLink();
   OverlayEntry? _overlayEntry;
   List<Map<String, dynamic>> _filteredOptions = [];
+  
+  // Variables para filtrado de contactos
+  List<Contact> _contacts = [];
+  Set<String> _normalizedContactPhones = {};
+  String _contactsError = '';
+  bool _contactsLoading = true;
 
   final List<Map<String, dynamic>> _searchOptions = const [
     {
@@ -269,6 +277,82 @@ class _StatusScreenState extends State<StatusScreen> {
       'route': '/calls',
     },
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchContacts();
+  }
+
+  String normalizePhone(String phone) {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.length >= 9) {
+      return digits.substring(digits.length - 9);
+    } else if (digits.length >= 8) {
+      return digits.substring(digits.length - 8);
+    }
+    return digits;
+  }
+
+  Set<String> getNormalizedContactPhones(List<Contact> contacts) {
+    final Set<String> normalizedPhones = {};
+    for (final contact in contacts) {
+      for (final phone in contact.phones) {
+        normalizedPhones.add(normalizePhone(phone.number));
+      }
+    }
+    return normalizedPhones;
+  }
+
+  Future<void> _fetchContacts() async {
+    try {
+      final status = await Permission.contacts.request();
+      if (!status.isGranted) {
+        setState(() {
+          _contactsError = 'Permiso de contactos denegado.';
+          _contactsLoading = false;
+        });
+        return;
+      }
+      final contacts = await FlutterContacts.getContacts(withProperties: true);
+      setState(() {
+        _contacts = contacts;
+        _normalizedContactPhones = getNormalizedContactPhones(contacts);
+        _contactsLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _contactsError = e.toString();
+        _contactsLoading = false;
+      });
+    }
+  }
+
+  Future<List<String>> _getUsersInContacts(List<String> userIds) async {
+    final List<String> usersInContacts = [];
+    
+    for (final userId in userIds) {
+      try {
+        final userDoc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(userId)
+            .get();
+        
+        if (userDoc.exists) {
+          final userData = userDoc.data() as Map<String, dynamic>;
+          final userPhone = userData['phone'] ?? '';
+          final normalizedUserPhone = normalizePhone(userPhone);
+          if (_normalizedContactPhones.contains(normalizedUserPhone)) {
+            usersInContacts.add(userId);
+          }
+        }
+      } catch (e) {
+        print('Error checking user contact: $e');
+      }
+    }
+    
+    return usersInContacts;
+  }
 
   void _updateSearchResults(String value) {
     if (value.isEmpty) {
@@ -635,43 +719,63 @@ class _StatusScreenState extends State<StatusScreen> {
                           groupedStatuses[userId]!.add(data);
                         }
 
-                        return ListView.builder(
-                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                          itemCount: groupedStatuses.length,
-                          itemBuilder: (context, index) {
-                            final userId = groupedStatuses.keys.elementAt(index);
-                            final userStatuses = groupedStatuses[userId]!;
-                            final latestStatus = userStatuses.first;
+                        return FutureBuilder<List<String>>(
+                          future: _getUsersInContacts(groupedStatuses.keys.toList()),
+                          builder: (context, usersInContactsSnapshot) {
+                            if (usersInContactsSnapshot.connectionState == ConnectionState.waiting) {
+                              return const Center(child: CircularProgressIndicator());
+                            }
 
-                            return FutureBuilder<DocumentSnapshot>(
-                              future: FirebaseFirestore.instance
-                                  .collection('users')
-                                  .doc(userId)
-                                  .get(),
-                              builder: (context, userSnapshot) {
-                                if (!userSnapshot.hasData) {
-                                  return const SizedBox.shrink();
-                                }
+                            final usersInContacts = usersInContactsSnapshot.data ?? [];
+                            
+                            // Filtrar usuarios que están en los contactos
+                            final Map<String, List<Map<String, dynamic>>> filteredGroupedStatuses = {};
+                            for (final entry in groupedStatuses.entries) {
+                              final userId = entry.key;
+                              if (usersInContacts.contains(userId)) {
+                                filteredGroupedStatuses[userId] = entry.value;
+                              }
+                            }
 
-                                final userData = userSnapshot.data!.data() as Map<String, dynamic>;
-                                final createdAt = (latestStatus['createdAt'] as Timestamp).toDate();
-                                final timeAgo = _getTimeAgo(createdAt);
+                            return ListView.builder(
+                              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                              itemCount: filteredGroupedStatuses.length,
+                              itemBuilder: (context, index) {
+                                final userId = filteredGroupedStatuses.keys.elementAt(index);
+                                final userStatuses = filteredGroupedStatuses[userId]!;
+                                final latestStatus = userStatuses.first;
 
-                                return _statusItem(
-                                  selected: userId == currentUser?.uid,
-                                  name: userData['fullName'] ?? 'Sin nombre',
-                                  time: timeAgo,
-                                  imageUrl: latestStatus['thumbnailUrl'] ?? '',
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => StatusViewer(
-                                          statuses: userStatuses,
-                                          userName: userData['fullName'] ?? 'Sin nombre',
-                                          userImageUrl: userData['profileImageUrl'] ?? '',
-                                        ),
-                                      ),
+                                return FutureBuilder<DocumentSnapshot>(
+                                  future: FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(userId)
+                                      .get(),
+                                  builder: (context, userSnapshot) {
+                                    if (!userSnapshot.hasData) {
+                                      return const SizedBox.shrink();
+                                    }
+
+                                    final userData = userSnapshot.data!.data() as Map<String, dynamic>;
+                                    final createdAt = (latestStatus['createdAt'] as Timestamp).toDate();
+                                    final timeAgo = _getTimeAgo(createdAt);
+
+                                    return _statusItem(
+                                      selected: userId == currentUser?.uid,
+                                      name: userData['fullName'] ?? 'Sin nombre',
+                                      time: timeAgo,
+                                      imageUrl: latestStatus['thumbnailUrl'] ?? '',
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => StatusViewer(
+                                              statuses: userStatuses,
+                                              userName: userData['fullName'] ?? 'Sin nombre',
+                                              userImageUrl: userData['profileImageUrl'] ?? '',
+                                            ),
+                                          ),
+                                        );
+                                      },
                                     );
                                   },
                                 );
