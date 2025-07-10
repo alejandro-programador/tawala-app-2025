@@ -14,18 +14,56 @@ class _DecryptScreenState extends State<DecryptScreen> {
   String _decryptedMessage = '';
   bool _isLoading = false;
 
+  // Función para limpiar el texto pegado
+  String _cleanPastedText(String text) {
+    // Eliminar espacios en blanco al inicio y final
+    text = text.trim();
+    
+    // Eliminar caracteres de nueva línea y tabulaciones
+    text = text.replaceAll(RegExp(r'[\n\r\t]'), '');
+    
+    // Eliminar espacios múltiples
+    text = text.replaceAll(RegExp(r'\s+'), ' ');
+    
+    return text;
+  }
+
+  // Manejador para pegar texto
+  Future<void> _handlePaste() async {
+    final ClipboardData? data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (data?.text != null) {
+      final cleanedText = _cleanPastedText(data!.text!);
+      _encryptedController.text = cleanedText;
+      // Mover el cursor al final del texto
+      _encryptedController.selection = TextSelection.fromPosition(
+        TextPosition(offset: _encryptedController.text.length),
+      );
+    }
+  }
+
   Future<void> _decryptMessage() async {
+    // Limpiar el texto antes de enviarlo
+    final cleanedText = _cleanPastedText(_encryptedController.text);
+    
+    if (cleanedText.isEmpty) {
+      setState(() {
+        _decryptedMessage = 'Error: Please enter an encrypted message.';
+      });
+      return;
+    }
+
     setState(() {
       _isLoading = true;
       _decryptedMessage = '';
     });
+    
     try {
       final dio = Dio();
       final response = await dio.post(
         'https://tawala.programadoralejandro.com/',
         data: {
           'action': 'reveal',
-          'encripted': _encryptedController.text,
+          'encripted': cleanedText,
         },
       );
       setState(() {
@@ -127,6 +165,26 @@ class _DecryptScreenState extends State<DecryptScreen> {
                   controller: _encryptedController,
                   minLines: 2,
                   maxLines: 3,
+                  onTap: () {
+                    // Mostrar opción de pegar cuando se toca el campo
+                    if (_encryptedController.text.isEmpty) {
+                      _handlePaste();
+                    }
+                  },
+                  onChanged: (value) {
+                    // Limpiar automáticamente mientras se escribe
+                    if (value != _cleanPastedText(value)) {
+                      final cleanedValue = _cleanPastedText(value);
+                      if (cleanedValue != value) {
+                        _encryptedController.value = TextEditingValue(
+                          text: cleanedValue,
+                          selection: TextSelection.fromPosition(
+                            TextPosition(offset: cleanedValue.length),
+                          ),
+                        );
+                      }
+                    }
+                  },
                   decoration: InputDecoration(
                     hintText: 'Mensaje Encriptado',
                     filled: true,
@@ -139,6 +197,12 @@ class _DecryptScreenState extends State<DecryptScreen> {
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    // Agregar botón de pegar en el campo
+                    suffixIcon: IconButton(
+                      icon: const Icon(Icons.paste),
+                      onPressed: _handlePaste,
+                      tooltip: 'Paste from clipboard',
                     ),
                   ),
                 ),
