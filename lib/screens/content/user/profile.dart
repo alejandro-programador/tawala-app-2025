@@ -4,6 +4,7 @@ import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/screens/content/user/edit_profile.dart';
 import 'package:tawalaapp/providers/language_provider.dart';
 import 'package:tawalaapp/config/routes.dart';
+import 'package:awesome_dialog/awesome_dialog.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -106,10 +107,10 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     // Title
-                    const Center(
+                    Center(
                       child: Text(
-                        'Perfil',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 26),
+                        Provider.of<LanguageProvider>(context, listen: false).getText('profile_title'),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 26),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -135,7 +136,10 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     // Full Name
-                    const Text('Full Name', style: TextStyle(color: Colors.grey)),
+                    Text(
+                      Provider.of<LanguageProvider>(context, listen: false).getText('full_name'),
+                      style: const TextStyle(color: Colors.grey),
+                    ),
                     const SizedBox(height: 4),
                     TextField(
                       controller: TextEditingController(text: userProvider.fullName),
@@ -156,7 +160,10 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     // Phone Number
-                    const Text('Phone Number', style: TextStyle(color: Colors.grey)),
+                    Text(
+                      Provider.of<LanguageProvider>(context, listen: false).getText('phone_number'),
+                      style: const TextStyle(color: Colors.grey),
+                    ),
                     const SizedBox(height: 4),
                     TextField(
                       controller: TextEditingController(text: userProvider.phone),
@@ -177,7 +184,10 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     // Email Address
-                    const Text('Email Address', style: TextStyle(color: Colors.grey)),
+                    Text(
+                      Provider.of<LanguageProvider>(context, listen: false).getText('email_address'),
+                      style: const TextStyle(color: Colors.grey),
+                    ),
                     const SizedBox(height: 4),
                     TextField(
                       controller: TextEditingController(text: userProvider.email),
@@ -197,7 +207,10 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 28),
-                    const Text('Sugerido para ti', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    Text(
+                      Provider.of<LanguageProvider>(context, listen: false).getText('suggested_for_you'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -209,14 +222,41 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: InkWell(
-                              onTap: () {},
+                              onTap: () {
+                                final languageProvider = Provider.of<LanguageProvider>(context, listen: false);
+                                AwesomeDialog(
+                                  context: context,
+                                  dialogType: DialogType.info,
+                                  animType: AnimType.rightSlide,
+                                  title: languageProvider.getText('encrypt_modal_title'),
+                                  desc: languageProvider.getText('encrypt_modal_desc'),
+                                  btnOkText: languageProvider.getText('close'),
+                                  btnOkOnPress: () {},
+                                  btnOkColor: Colors.pinkAccent,
+                                  headerAnimationLoop: false,
+                                  dialogBackgroundColor: const Color(0xFFF7F7F7),
+                                  titleTextStyle: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 22,
+                                    color: Colors.pinkAccent,
+                                  ),
+                                  descTextStyle: const TextStyle(
+                                    fontSize: 16,
+                                    color: Colors.black87,
+                                  ),
+                                  padding: const EdgeInsets.all(24),
+                                ).show();
+                              },
                               borderRadius: BorderRadius.circular(18),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Icon(Icons.lock, size: 24),
-                                  SizedBox(height: 4),
-                                  Text('Encriptar Mensaje', style: TextStyle(fontWeight: FontWeight.w500)),
+                                children: [
+                                  const Icon(Icons.lock, size: 24),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    Provider.of<LanguageProvider>(context, listen: false).getText('encrypt_message'),
+                                    style: const TextStyle(fontWeight: FontWeight.w500),
+                                  ),
                                 ],
                               ),
                             ),
@@ -231,14 +271,71 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: InkWell(
-                              onTap: () {},
+                              onTap: () {
+                                final languageProvider = Provider.of<LanguageProvider>(context, listen: false);
+                                AwesomeDialog(
+                                  context: context,
+                                  dialogType: DialogType.noHeader,
+                                  animType: AnimType.bottomSlide,
+                                  title: languageProvider.getText('contact_modal_title'),
+                                  body: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.email, size: 22, color: Colors.pinkAccent),
+                                          const SizedBox(width: 10),
+                                          Text(languageProvider.getText('contact_modal_email'), style: const TextStyle(fontSize: 16)),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.phone, size: 22, color: Colors.pinkAccent),
+                                          const SizedBox(width: 10),
+                                          Text(languageProvider.getText('contact_modal_phone'), style: const TextStyle(fontSize: 16)),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.language, size: 22, color: Colors.pinkAccent),
+                                          const SizedBox(width: 10),
+                                          Text(languageProvider.getText('contact_modal_web'), style: const TextStyle(fontSize: 16)),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 18),
+                                      Center(
+                                        child: Text(
+                                          languageProvider.getText('contact_modal_footer'),
+                                          style: const TextStyle(fontSize: 15, color: Colors.black54),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  btnOkText: languageProvider.getText('close'),
+                                  btnOkOnPress: () {},
+                                  btnOkColor: Colors.pinkAccent,
+                                  dialogBackgroundColor: const Color(0xFFF7F7F7),
+                                  titleTextStyle: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 22,
+                                    color: Colors.pinkAccent,
+                                  ),
+                                  padding: const EdgeInsets.all(24),
+                                ).show();
+                              },
                               borderRadius: BorderRadius.circular(18),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
-                                children: const [
-                                  Icon(Icons.compare_arrows, size: 24),
-                                  SizedBox(height: 4),
-                                  Text('Contacta con nosotros', style: TextStyle(fontWeight: FontWeight.w500)),
+                                children: [
+                                  const Icon(Icons.compare_arrows, size: 24),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    Provider.of<LanguageProvider>(context, listen: false).getText('contact_us'),
+                                    style: const TextStyle(fontWeight: FontWeight.w500),
+                                  ),
                                 ],
                               ),
                             ),

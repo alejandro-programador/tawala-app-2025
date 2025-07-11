@@ -1,10 +1,25 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:tawalaapp/providers/language_provider.dart';
 import 'package:tawalaapp/screens/crypt/decrypt.dart';
 
 class EncryptScreen extends StatefulWidget {
-  const EncryptScreen({Key? key}) : super(key: key);
+  final String? chatId;
+  final String? otherUserId;
+  final String? otherUserName;
+  final String? otherUserImageUrl;
+
+  const EncryptScreen({
+    Key? key, 
+    this.chatId,
+    this.otherUserId,
+    this.otherUserName,
+    this.otherUserImageUrl,
+  }) : super(key: key);
 
   @override
   State<EncryptScreen> createState() => _EncryptScreenState();
@@ -36,7 +51,7 @@ class _EncryptScreenState extends State<EncryptScreen> {
       });
     } catch (e) {
       setState(() {
-        _encryptedMessage = 'Error: [31m${e.toString()}[0m';
+        _encryptedMessage = 'Error: ${e.toString()}';
       });
     } finally {
       setState(() {
@@ -45,12 +60,153 @@ class _EncryptScreenState extends State<EncryptScreen> {
     }
   }
 
+  Future<void> _encryptAndSendMessage() async {
+    if (_publicController.text.trim().isEmpty && _privateController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.read<LanguageProvider>().getText('error_no_message'))));
+      return;
+    }
+
+    if (widget.chatId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.read<LanguageProvider>().getText('error_no_chat'))));
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _encryptedMessage = '';
+    });
+
+    try {
+      // Primero encriptar el mensaje
+      final dio = Dio();
+      final response = await dio.post(
+        'https://tawala.programadoralejandro.com/',
+        data: {
+          'action': 'hide',
+          'public': _publicController.text,
+          'private': _privateController.text,
+        },
+      );
+      
+      final encryptedMessage = response.data['public_with_hidden'] ?? 'Error: No message returned.';
+      
+      if (encryptedMessage.startsWith('Error:')) {
+        setState(() {
+          _encryptedMessage = encryptedMessage;
+          _isLoading = false;
+        });
+        return;
+      }
+
+      // Luego enviar el mensaje encriptado al chat
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.read<LanguageProvider>().getText('error_not_logged_in'))));
+        return;
+      }
+
+      final messagesRef = FirebaseDatabase.instance.ref().child('messages');
+      final chatRef = messagesRef.child(widget.chatId!);
+      final messageRef = chatRef.child('messages').push();
+      
+      final message = {
+        'text': encryptedMessage,
+        'senderId': currentUser.uid,
+        'timestamp': ServerValue.timestamp,
+      };
+
+      // Actualizar el mensaje y el último mensaje en una sola transacción
+      await chatRef.update({
+        'messages/${messageRef.key}': message,
+        'lastMessage': {
+          'text': encryptedMessage,
+          'timestamp': message['timestamp'],
+          'senderId': message['senderId'],
+        },
+      });
+
+      // Navegar de vuelta al chat
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+        _encryptedMessage = 'Error: ${e.toString()}';
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${context.read<LanguageProvider>().getText('error_sending')}: $e')));
+      }
+    }
+  }
+
+  Future<void> _sendEncryptedMessage() async {
+    final languageProvider = context.read<LanguageProvider>();
+    
+    if (_encryptedMessage.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(languageProvider.getText('error_no_message'))));
+      return;
+    }
+
+    if (widget.chatId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(languageProvider.getText('error_no_chat'))));
+      return;
+    }
+
+    try {
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(languageProvider.getText('error_not_logged_in'))));
+        return;
+      }
+
+      final messagesRef = FirebaseDatabase.instance.ref().child('messages');
+      final chatRef = messagesRef.child(widget.chatId!);
+      final messageRef = chatRef.child('messages').push();
+      
+      final message = {
+        'text': _encryptedMessage,
+        'senderId': currentUser.uid,
+        'timestamp': ServerValue.timestamp,
+      };
+
+      // Actualizar el mensaje y el último mensaje en una sola transacción
+      await chatRef.update({
+        'messages/${messageRef.key}': message,
+        'lastMessage': {
+          'text': _encryptedMessage,
+          'timestamp': message['timestamp'],
+          'senderId': message['senderId'],
+        },
+      });
+
+      // Navegar de vuelta al chat
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${languageProvider.getText('error_sending')}: $e')));
+      }
+    }
+  }
+
   void _copyToClipboard() {
     if (_encryptedMessage.isNotEmpty) {
       Clipboard.setData(ClipboardData(text: _encryptedMessage));
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Copied to clipboard!')),
-      );
+        SnackBar(content: Text(context.read<LanguageProvider>().getText('copied_to_clipboard'))));
     }
   }
 
@@ -63,6 +219,8 @@ class _EncryptScreenState extends State<EncryptScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final languageProvider = context.watch<LanguageProvider>();
+    
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -90,16 +248,16 @@ class _EncryptScreenState extends State<EncryptScreen> {
                   },
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
+                    children: [
                       Text(
-                        'Desencriptar mensaje',
-                        style: TextStyle(
+                        languageProvider.getText('decrypt_message'),
+                        style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(Icons.arrow_forward, size: 20),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.arrow_forward, size: 20),
                     ],
                   ),
                 ),
@@ -112,9 +270,9 @@ class _EncryptScreenState extends State<EncryptScreen> {
                 ),
                 const SizedBox(height: 24),
                 // Title
-                const Text(
-                  'Message Encryption',
-                  style: TextStyle(
+                Text(
+                  languageProvider.getText('message_encryption'),
+                  style: const TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
@@ -122,9 +280,9 @@ class _EncryptScreenState extends State<EncryptScreen> {
                 ),
                 const SizedBox(height: 8),
                 // Subtitle
-                const Text(
-                  'Secure your communications',
-                  style: TextStyle(
+                Text(
+                  languageProvider.getText('secure_communications'),
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.grey,
                   ),
@@ -137,7 +295,7 @@ class _EncryptScreenState extends State<EncryptScreen> {
                   minLines: 2,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText: 'Mensaje Publico',
+                    hintText: languageProvider.getText('public_message'),
                     filled: true,
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -158,7 +316,7 @@ class _EncryptScreenState extends State<EncryptScreen> {
                   minLines: 2,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText: 'Mensaje Privado',
+                    hintText: languageProvider.getText('private_message'),
                     filled: true,
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -173,14 +331,14 @@ class _EncryptScreenState extends State<EncryptScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                // Encrypt button
+                // Send message button (main button)
                 SizedBox(
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton(
-                    onPressed: _isLoading ? null : _encryptMessage,
+                    onPressed: _isLoading ? null : _encryptAndSendMessage,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.pinkAccent,
+                      backgroundColor: Colors.green,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
@@ -188,30 +346,14 @@ class _EncryptScreenState extends State<EncryptScreen> {
                     ),
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            'Encrypt Message',
-                            style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
+                        : Text(
+                            languageProvider.getText('send_message'),
+                            style: const TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
                           ),
                   ),
                 ),
                 const SizedBox(height: 24),
-                // Decrypted message
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _encryptedMessage.isEmpty
-                            ? 'Decrypted message will appear here...'
-                            : _encryptedMessage,
-                        style: const TextStyle(color: Colors.grey, fontSize: 15),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.copy, size: 22),
-                      onPressed: _encryptedMessage.isNotEmpty ? _copyToClipboard : null,
-                    ),
-                  ],
-                ),
+                // Encrypted message preview (only show if we have a chat context)
               ],
             ),
           ),

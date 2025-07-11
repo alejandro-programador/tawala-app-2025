@@ -18,8 +18,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _emailController = TextEditingController(text: 'sistemas.de.alejandro@gmail.com');
-  final TextEditingController _passwordController = TextEditingController(text: '123456');
+  final TextEditingController _emailController = TextEditingController(text: '');
+  final TextEditingController _passwordController = TextEditingController(text: '');
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -87,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
           errorMessage = 'Esta cuenta ha sido deshabilitada.';
           break;
         default:
-          errorMessage = 'Error al iniciar sesión: ${e.message}';
+          errorMessage = 'Error al iniciar sesión.';
       }
       setState(() {
         print(errorMessage);
@@ -237,7 +237,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 16),
                     // Forgot password
                     TextButton(
-                      onPressed: () {},
+                      onPressed: () {
+                        Navigator.pushNamed(context, AppRoutes.forgotPassword);
+                      },
                       child: const Text(
                         '¿Olvidaste tu contraseña?',
                         style: TextStyle(color: Colors.pinkAccent),

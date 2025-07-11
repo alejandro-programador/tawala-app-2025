@@ -116,4 +116,9 @@ class AuthService {
       await _saveLocalData(userData);
     }
   }
+
+  // Enviar email de recuperación de contraseña
+  static Future<void> sendPasswordResetEmail(String email) async {
+    await _auth.sendPasswordResetEmail(email: email);
+  }
 } 

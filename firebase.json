@@ -1,1 +1,24 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"tawala-app","appId":"1:980453575681:android:4314786fb6c6ab21ee0400","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"tawala-app","configurations":{"android":"1:980453575681:android:4314786fb6c6ab21ee0400"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "tawala-app",
+          "appId": "1:980453575681:android:4314786fb6c6ab21ee0400",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "tawala-app",
+          "configurations": {
+            "android": "1:980453575681:android:4314786fb6c6ab21ee0400"
+          }
+        }
+      }
+    }
+  },
+  "storage": {
+    "rules": "firebase_storage.rules"
+  }
+}

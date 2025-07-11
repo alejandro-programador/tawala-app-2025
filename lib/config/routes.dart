@@ -9,6 +9,7 @@ import 'package:tawalaapp/screens/auth/verify_code.dart';
 import 'package:tawalaapp/screens/crypt/decrypt.dart';
 import 'package:tawalaapp/screens/crypt/encrypt.dart';
 import 'package:tawalaapp/screens/splash_screen.dart';
+import 'package:tawalaapp/screens/auth/forgot_password.dart';
 
 class AppRoutes {
   // Splash route
@@ -17,6 +18,7 @@ class AppRoutes {
   // Auth routes
   static const String login = '/login';
   static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
 
   // Main routes
   static const String home = '/';
@@ -64,6 +66,8 @@ class AppRoutes {
       return MaterialPageRoute(builder: (_) => const EncryptScreen());
     } else if (routeName == decrypt) {
       return MaterialPageRoute(builder: (_) => const DecryptScreen());
+    } else if (routeName == forgotPassword) {
+      return MaterialPageRoute(builder: (_) => const ForgotPasswordScreen());
     }
 
     return _buildErrorRoute();

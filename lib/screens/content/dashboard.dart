@@ -10,6 +10,7 @@ import 'package:tawalaapp/screens/content/calls_page.dart';
 import 'package:tawalaapp/screens/crypt/encrypt.dart';
 import 'chat.dart';
 import 'status.dart';
+import 'package:awesome_dialog/awesome_dialog.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({Key? key}) : super(key: key);
@@ -157,8 +158,28 @@ class _ChatsPageState extends State<_ChatsPage> {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      // Navigator.pushNamed(context, '/encrypt');
-                      Navigator.push(context, MaterialPageRoute(builder: (context) => const EncryptScreen()));
+                      AwesomeDialog(
+                        context: context,
+                        dialogType: DialogType.info,
+                        animType: AnimType.rightSlide,
+                        title: languageProvider.getText('encrypt_modal_title'),
+                        desc: languageProvider.getText('encrypt_modal_desc'),
+                        btnOkText: languageProvider.getText('close'),
+                        btnOkOnPress: () {},
+                        btnOkColor: Colors.pinkAccent,
+                        headerAnimationLoop: false,
+                        dialogBackgroundColor: const Color(0xFFF7F7F7),
+                        titleTextStyle: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 22,
+                          color: Colors.pinkAccent,
+                        ),
+                        descTextStyle: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.black87,
+                        ),
+                        padding: const EdgeInsets.all(24),
+                      ).show();
                     },
                     icon: const Icon(Icons.lock, color: Colors.black),
                     label: Text(
@@ -178,63 +199,58 @@ class _ChatsPageState extends State<_ChatsPage> {
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      showDialog(
+                      AwesomeDialog(
                         context: context,
-                        builder: (BuildContext context) {
-                          return AlertDialog(
-                            title: Text(languageProvider.getText('contact_us')),
-                            content: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                        dialogType: DialogType.noHeader,
+                        animType: AnimType.bottomSlide,
+                        title: languageProvider.getText('contact_modal_title'),
+                        body: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Text(
-                                  languageProvider.getText('contact_description'),
-                                  style: const TextStyle(fontSize: 16),
-                                ),
-                                const SizedBox(height: 16),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.email, size: 20),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'contact@tawalaapp.com',
-                                      style: const TextStyle(fontSize: 16),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.phone, size: 20),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      '+1 234 567 890',
-                                      style: const TextStyle(fontSize: 16),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.language, size: 20),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'www.tawalaapp.com',
-                                      style: const TextStyle(fontSize: 16),
-                                    ),
-                                  ],
-                                ),
+                                const Icon(Icons.email, size: 22, color: Colors.pinkAccent),
+                                const SizedBox(width: 10),
+                                Text(languageProvider.getText('contact_modal_email'), style: const TextStyle(fontSize: 16)),
                               ],
                             ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context),
-                                child: Text(languageProvider.getText('close')),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                const Icon(Icons.phone, size: 22, color: Colors.pinkAccent),
+                                const SizedBox(width: 10),
+                                Text(languageProvider.getText('contact_modal_phone'), style: const TextStyle(fontSize: 16)),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                const Icon(Icons.language, size: 22, color: Colors.pinkAccent),
+                                const SizedBox(width: 10),
+                                Text(languageProvider.getText('contact_modal_web'), style: const TextStyle(fontSize: 16)),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            Center(
+                              child: Text(
+                                languageProvider.getText('contact_modal_footer'),
+                                style: const TextStyle(fontSize: 15, color: Colors.black54),
                               ),
-                            ],
-                          );
-                        },
-                      );
+                            ),
+                          ],
+                        ),
+                        btnOkText: languageProvider.getText('close'),
+                        btnOkOnPress: () {},
+                        btnOkColor: Colors.pinkAccent,
+                        dialogBackgroundColor: const Color(0xFFF7F7F7),
+                        titleTextStyle: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 22,
+                          color: Colors.pinkAccent,
+                        ),
+                        padding: const EdgeInsets.all(24),
+                      ).show();
                     },
                     icon: const Icon(Icons.contact_support, color: Colors.black),
                     label: Text(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:tawalaapp/providers/language_provider.dart';
 
 class DecryptScreen extends StatefulWidget {
   const DecryptScreen({Key? key}) : super(key: key);
@@ -47,7 +49,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
     
     if (cleanedText.isEmpty) {
       setState(() {
-        _decryptedMessage = 'Error: Please enter an encrypted message.';
+        _decryptedMessage = context.read<LanguageProvider>().getText('error_enter_encrypted_message');
       });
       return;
     }
@@ -67,11 +69,11 @@ class _DecryptScreenState extends State<DecryptScreen> {
         },
       );
       setState(() {
-        _decryptedMessage = response.data['private_message'] ?? 'Error: No message returned.';
+        _decryptedMessage = response.data['private_message'] ?? context.read<LanguageProvider>().getText('error_no_message_returned');
       });
     } catch (e) {
       setState(() {
-        _decryptedMessage = 'Error: ${e.toString()}';
+        _decryptedMessage = '${context.read<LanguageProvider>().getText('error')}: ${e.toString()}';
       });
     } finally {
       setState(() {
@@ -84,8 +86,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
     if (_decryptedMessage.isNotEmpty) {
       Clipboard.setData(ClipboardData(text: _decryptedMessage));
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Copied to clipboard!')),
-      );
+        SnackBar(content: Text(context.read<LanguageProvider>().getText('copied_to_clipboard'))));
     }
   }
 
@@ -97,6 +98,8 @@ class _DecryptScreenState extends State<DecryptScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final languageProvider = context.watch<LanguageProvider>();
+    
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -120,16 +123,16 @@ class _DecryptScreenState extends State<DecryptScreen> {
                 // Encriptar mensaje
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
+                  children: [
                     Text(
-                      'Encriptar mensaje',
-                      style: TextStyle(
+                      languageProvider.getText('encrypt_message'),
+                      style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
                       ),
                     ),
-                    SizedBox(width: 4),
-                    Icon(Icons.arrow_forward, size: 20),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_forward, size: 20),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -141,9 +144,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
                 ),
                 const SizedBox(height: 24),
                 // Title
-                const Text(
-                  'Message Decryption',
-                  style: TextStyle(
+                Text(
+                  languageProvider.getText('message_decryption'),
+                  style: const TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                   ),
@@ -151,9 +154,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
                 ),
                 const SizedBox(height: 8),
                 // Subtitle
-                const Text(
-                  'Reveal secure messages',
-                  style: TextStyle(
+                Text(
+                  languageProvider.getText('reveal_secure_messages'),
+                  style: const TextStyle(
                     fontSize: 18,
                     color: Colors.grey,
                   ),
@@ -186,7 +189,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
                     }
                   },
                   decoration: InputDecoration(
-                    hintText: 'Mensaje Encriptado',
+                    hintText: languageProvider.getText('encrypted_message'),
                     filled: true,
                     fillColor: Colors.white,
                     contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -213,7 +216,7 @@ class _DecryptScreenState extends State<DecryptScreen> {
                     Expanded(
                       child: Text(
                         _decryptedMessage.isEmpty
-                            ? 'Decrypted message will appear here...'
+                            ? ''
                             : _decryptedMessage,
                         style: const TextStyle(color: Colors.grey, fontSize: 15),
                       ),
@@ -240,9 +243,9 @@ class _DecryptScreenState extends State<DecryptScreen> {
                     ),
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text(
-                            'Decrypt Message',
-                            style: TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
+                        : Text(
+                            languageProvider.getText('decrypt_message'),
+                            style: const TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold),
                           ),
                   ),
                 ),
