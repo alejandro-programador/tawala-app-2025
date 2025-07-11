@@ -627,18 +627,19 @@ class _ChatScreenState extends State<ChatScreen> {
                           children: [
                             Align(
                               alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                                                          child: GestureDetector(
-                              onDoubleTap: isEncrypted ? () => _copyMessageToClipboard(messageText) : null,
-                              child: _messageBubble(
-                                text: messageText,
-                                time: _formatTimestamp(message['timestamp'] as int),
-                                isMe: isMe,
-                                isEncrypted: isEncrypted,
-                                fileUrl: message['fileUrl']?.toString(),
-                                fileType: message['fileType']?.toString(),
-                                fileName: message['fileName']?.toString(),
+                              child: GestureDetector(
+                                onDoubleTap: isEncrypted ? () => _copyMessageToClipboard(messageText) : null,
+                                onLongPress: () => _onMessageLongPress(messageList[index].key, message),
+                                child: _messageBubble(
+                                  text: messageText,
+                                  time: _formatTimestamp(message['timestamp'] as int),
+                                  isMe: isMe,
+                                  isEncrypted: isEncrypted,
+                                  fileUrl: message['fileUrl']?.toString(),
+                                  fileType: message['fileType']?.toString(),
+                                  fileName: message['fileName']?.toString(),
+                                ),
                               ),
-                            ),
                             ),
                             // Espacio después de cada mensaje
                             const SizedBox(height: 12),
@@ -782,9 +783,74 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollController.dispose();
     super.dispose();
   }
+
+  void _onMessageLongPress(String messageKey, Map message) {
+    if (message['text'] == 'Mensaje eliminado') return; // No permitir eliminar dos veces
+
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return SafeArea(
+          child: ListTile(
+            leading: const Icon(Icons.delete, color: Colors.red),
+            title: const Text('Eliminar mensaje'),
+            onTap: () async {
+              Navigator.pop(context);
+              await _deleteMessage(messageKey, message);
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _deleteMessage(String messageKey, Map message) async {
+    // Actualiza el mensaje en Firebase
+    await _chatRef.child('messages').child(messageKey).update({
+      'text': 'Mensaje eliminado',
+      'fileUrl': null,
+      'fileType': null,
+      'fileName': null,
+    });
+    // Si este era el último mensaje, actualiza lastMessage también
+    final lastMessageSnap = await _chatRef.child('lastMessage').get();
+    if (lastMessageSnap.exists && lastMessageSnap.value is Map) {
+      final lastMsg = lastMessageSnap.value as Map;
+      if (lastMsg['timestamp'] == message['timestamp']) {
+        await _chatRef.child('lastMessage').update({
+          'text': 'Mensaje eliminado',
+        });
+      }
+    }
+  }
 }
 
 Widget _messageBubble({required String text, required String time, required bool isMe, bool isEncrypted = false, String? fileUrl, String? fileType, String? fileName}) {
+  if (text == 'Mensaje eliminado') {
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 260),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.grey[200],
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.block, color: Colors.grey, size: 16),
+          const SizedBox(width: 8),
+          const Text(
+            'Mensaje eliminado',
+            style: TextStyle(
+              color: Colors.grey,
+              fontStyle: FontStyle.italic,
+              fontSize: 15,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
   return Container(
     constraints: const BoxConstraints(maxWidth: 260),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
