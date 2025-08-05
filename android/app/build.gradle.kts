@@ -17,6 +17,16 @@ android {
     namespace = "com.tawala.tawalaapp"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = "27.0.12077973"
+    
+    // Resolve dependency conflicts
+    configurations.all {
+        resolutionStrategy {
+            force("com.google.android.play:core-common:2.0.3")
+            force("com.google.android.play:core-splitcompat:1.0.4")
+            force("com.google.android.play:core-splitinstall:1.0.4")
+            force("com.google.android.play:core-tasks:1.0.4")
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -37,8 +47,13 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         
-        // Agregar configuración de red
-        manifestPlaceholders["usesCleartextTraffic"] = "true"
+        // Configuración de red optimizada
+        manifestPlaceholders["usesCleartextTraffic"] = "false"
+        
+        // Configuración de seguridad
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
     }
 
     signingConfigs {
@@ -55,8 +70,16 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("release")
-            // Agregar configuración de proguard
+            // Agregar configuración de proguard optimizada
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Habilitar R8 para mejor optimización
+            isMinifyEnabled = true
+            isShrinkResources = true
+        }
+        debug {
+            // Configuración para debug
+            isDebuggable = true
+            isMinifyEnabled = false
         }
     }
 
@@ -64,6 +87,13 @@ android {
     packagingOptions {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            pickFirsts += "META-INF/play-core-common.version"
+            pickFirsts += "META-INF/play-core-splitcompat.version"
+            pickFirsts += "META-INF/play-core-splitinstall.version"
+            pickFirsts += "META-INF/play-core-tasks.version"
+        }
+        jniLibs {
+            pickFirsts += "**/libc++_shared.so"
         }
     }
 }

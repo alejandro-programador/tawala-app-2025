@@ -4,17 +4,16 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
-import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/providers/language_provider.dart';
+import 'package:tawalaapp/providers/contacts_consent_provider.dart';
 import 'package:tawalaapp/utils/image_utils.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:tawalaapp/widgets/contacts_consent_dialog.dart';
 import 'dart:io';
 import 'package:path/path.dart' as path;
 import 'package:uuid/uuid.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:url_launcher/url_launcher_string.dart';
-import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 import 'dart:async';
 
 class StatusViewer extends StatefulWidget {
@@ -281,7 +280,7 @@ class _StatusScreenState extends State<StatusScreen> {
   @override
   void initState() {
     super.initState();
-    _fetchContacts();
+    _checkContactsPermission();
   }
 
   String normalizePhone(String phone) {
@@ -304,16 +303,52 @@ class _StatusScreenState extends State<StatusScreen> {
     return normalizedPhones;
   }
 
+    Future<void> _checkContactsPermission() async {
+    try {
+      // Verificar permiso del sistema primero
+      final status = await Permission.contacts.status;
+      if (!status.isGranted) {
+        final requestResult = await Permission.contacts.request();
+        if (!requestResult.isGranted) {
+          setState(() {
+            _contactsError = 'Permiso de contactos denegado.';
+            _contactsLoading = false;
+          });
+          return;
+        }
+      }
+
+      // Si tenemos permiso del sistema, verificar consentimiento de la app
+      final consentProvider = Provider.of<ContactsConsentProvider>(context, listen: false);
+      
+      // Asegurar que el provider esté cargado
+      await consentProvider.ensureLoaded();
+      
+      if (!consentProvider.hasConsent) {
+        // Mostrar diálogo de consentimiento
+        final result = await ContactsConsentDialog.show(context);
+        if (result != true) {
+          setState(() {
+            _contactsError = 'Se requiere permiso de contactos para usar esta función.';
+            _contactsLoading = false;
+          });
+          return;
+        }
+      }
+      
+      // Si llegamos aquí, tenemos todos los permisos necesarios
+      await _fetchContacts();
+    } catch (e) {
+      print('Error in _checkContactsPermission: $e');
+      setState(() {
+        _contactsError = 'Error al verificar permisos: $e';
+        _contactsLoading = false;
+      });
+    }
+  }
+
   Future<void> _fetchContacts() async {
     try {
-      final status = await Permission.contacts.request();
-      if (!status.isGranted) {
-        setState(() {
-          _contactsError = 'Permiso de contactos denegado.';
-          _contactsLoading = false;
-        });
-        return;
-      }
       final contacts = await FlutterContacts.getContacts(withProperties: true);
       setState(() {
         _contacts = contacts;
@@ -347,7 +382,7 @@ class _StatusScreenState extends State<StatusScreen> {
           }
         }
       } catch (e) {
-        print('Error checking user contact: $e');
+        // Error checking user contact
       }
     }
     
@@ -473,7 +508,7 @@ class _StatusScreenState extends State<StatusScreen> {
         );
       }
     } catch (e) {
-      print('Error creating status: $e');
+      // Error creating status
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

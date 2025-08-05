@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true">
+    <!-- Configuración base: solo HTTPS permitido -->
+    <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
-            <certificates src="user" />
         </trust-anchors>
     </base-config>
+    
+    <!-- Configuración específica para dominios que requieren HTTP (si es necesario) -->
+    <!-- Descomenta y configura solo si realmente necesitas HTTP para algún dominio específico -->
+    <!--
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">tu-dominio-especifico.com</domain>
+    </domain-config>
+    -->
 </network-security-config> 

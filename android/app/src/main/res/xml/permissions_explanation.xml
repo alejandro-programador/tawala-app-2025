@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions-explanation xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Explicación de permisos para Google Play Store -->
+    <permission android:name="android.permission.READ_CONTACTS">
+        <explanation>
+            Este permiso es necesario para permitir a los usuarios encontrar y chatear con sus contactos 
+            que también usan la aplicación. Solo se accede a la información básica de contacto 
+            (nombre y número de teléfono) cuando el usuario explícitamente lo solicita.
+        </explanation>
+    </permission>
+    
+    <permission android:name="android.permission.INTERNET">
+        <explanation>
+            Necesario para conectar con los servidores de Firebase y permitir la funcionalidad 
+            de chat en tiempo real, sincronización de datos y notificaciones push.
+        </explanation>
+    </permission>
+    
+    <permission android:name="android.permission.ACCESS_NETWORK_STATE">
+        <explanation>
+            Permite verificar el estado de la conexión a internet para optimizar el uso de datos 
+            y proporcionar una mejor experiencia de usuario.
+        </explanation>
+    </permission>
+</permissions-explanation> 

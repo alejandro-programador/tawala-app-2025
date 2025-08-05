@@ -3,11 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
-import 'package:tawalaapp/config/routes.dart';
 import 'package:tawalaapp/providers/language_provider.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/screens/content/calls_page.dart';
-import 'package:tawalaapp/screens/crypt/encrypt.dart';
 import 'chat.dart';
 import 'status.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
@@ -32,20 +30,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _selectedTabIndex = args['initialIndex'] as int;
       });
-    }
-  }
-
-  String _getGroupForTab(int index) {
-    final languageProvider = context.read<LanguageProvider>();
-    switch (index) {
-      case 1:
-        return languageProvider.getText('work');
-      case 2:
-        return languageProvider.getText('family');
-      case 3:
-        return languageProvider.getText('archived');
-      default:
-        return languageProvider.getText('all');
     }
   }
 
@@ -75,9 +59,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       _ChatsPage(
         messagesRef: _messagesRef,
         currentUser: currentUser!,
-        selectedTabIndex: _selectedTabIndex,
-        onTabChange: (i) => setState(() => _selectedTabIndex = i),
-        getGroupForTab: _getGroupForTab,
       ),
       const StatusScreen(),
       const CallsPage(),
@@ -114,17 +95,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 class _ChatsPage extends StatefulWidget {
   final DatabaseReference messagesRef;
   final User currentUser;
-  final int selectedTabIndex;
-  final Function(int) onTabChange;
-  final String Function(int) getGroupForTab;
 
   const _ChatsPage({
     Key? key,
     required this.messagesRef,
     required this.currentUser,
-    required this.selectedTabIndex,
-    required this.onTabChange,
-    required this.getGroupForTab,
   }) : super(key: key);
 
   @override
@@ -132,6 +107,28 @@ class _ChatsPage extends StatefulWidget {
 }
 
 class _ChatsPageState extends State<_ChatsPage> {
+  int _selectedGroupTabIndex = 0;
+
+  String _getGroupForTab(int index) {
+    final languageProvider = context.read<LanguageProvider>();
+    switch (index) {
+      case 1:
+        return languageProvider.getText('work');
+      case 2:
+        return languageProvider.getText('family');
+      case 3:
+        return languageProvider.getText('archived');
+      default:
+        return languageProvider.getText('all');
+    }
+  }
+
+  void _onGroupTabChange(int index) {
+    setState(() {
+      _selectedGroupTabIndex = index;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final languageProvider = context.watch<LanguageProvider>();
@@ -291,7 +288,7 @@ class _ChatsPageState extends State<_ChatsPage> {
                     indicatorColor: Colors.black,
                     isScrollable: true,
                     onTap: (index) {
-                      widget.onTabChange(index);
+                      _onGroupTabChange(index);
                     },
                     tabs: [
                       Tab(text: languageProvider.getText('all')),
@@ -340,7 +337,7 @@ class _ChatsPageState extends State<_ChatsPage> {
                       }
 
                       // Si estamos en la pestaña "Todo", mostrar todos los chats
-                      if (widget.selectedTabIndex == 0) {
+                      if (_selectedGroupTabIndex == 0) {
                         return true;
                       }
 
@@ -349,9 +346,8 @@ class _ChatsPageState extends State<_ChatsPage> {
                       final userGroup = userGroups?[widget.currentUser.uid] as String?;
                       
                       // Comparar con el grupo seleccionado
-                      return userGroup == widget.getGroupForTab(widget.selectedTabIndex);
+                      return userGroup == _getGroupForTab(_selectedGroupTabIndex);
                     } catch (e) {
-                      print('Error al procesar chat ${chat.key}: $e');
                       return false;
                     }
                   }).toList();
@@ -363,7 +359,6 @@ class _ChatsPageState extends State<_ChatsPage> {
                       final bTimestamp = (b.value['lastMessage']['timestamp'] as int?) ?? 0;
                       return bTimestamp.compareTo(aTimestamp);
                     } catch (e) {
-                      print('Error al ordenar chats: $e');
                       return 0;
                     }
                   });
@@ -428,13 +423,11 @@ class _ChatsPageState extends State<_ChatsPage> {
                           },
                         );
                       } catch (e) {
-                        print('Error al construir chat item: $e');
                         return const SizedBox.shrink();
                       }
                     },
                   );
                 } catch (e) {
-                  print('Error al procesar datos: $e');
                   return Center(
                     child: Text('Error al procesar los datos: $e'),
                   );
@@ -448,16 +441,7 @@ class _ChatsPageState extends State<_ChatsPage> {
   }
 }
 
-class _ProfilePage extends StatelessWidget {
-  const _ProfilePage({Key? key}) : super(key: key);
 
-  @override
-  Widget build(BuildContext context) {
-    return const Center(
-      child: Text('Página de Perfil'),
-    );
-  }
-}
 
 Widget _chatItem({
   required bool selected,

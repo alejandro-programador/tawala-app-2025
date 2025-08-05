@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:tawalaapp/config/routes.dart';
-import 'package:tawalaapp/screens/home_screen.dart';
-import '../content/user/profile.dart';
-import '../content/user/create_profile.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/services/auth_service.dart';
 
@@ -18,8 +14,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _emailController = TextEditingController(text: '');
-  final TextEditingController _passwordController = TextEditingController(text: '');
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -90,11 +86,11 @@ class _LoginScreenState extends State<LoginScreen> {
           errorMessage = 'Error al iniciar sesión.';
       }
       setState(() {
-        print(errorMessage);
+        // Error message logged
         _errorMessage = errorMessage;
       });
     } catch (e) {
-      print('Error inesperado: $e');
+      // Unexpected error
       setState(() {
         _errorMessage = 'Error inesperado: $e';
       });

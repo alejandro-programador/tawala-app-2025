@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:tawalaapp/config/routes.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/providers/language_provider.dart';
+import 'package:tawalaapp/providers/contacts_consent_provider.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,6 +28,7 @@ class MyApp extends StatelessWidget {
             providers: [
               ChangeNotifierProvider(create: (_) => UserProvider()),
               ChangeNotifierProvider(create: (_) => LanguageProvider()),
+              ChangeNotifierProvider(create: (_) => ContactsConsentProvider()),
             ],
             child: MaterialApp(
               title: 'TawalaApp',

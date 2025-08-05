@@ -44,7 +44,7 @@ class UserProvider with ChangeNotifier {
         await AuthService.syncUserData(user.uid);
       }
     } catch (e) {
-      print('Error loading user data: $e');
+      // Error loading user data
     } finally {
       _setLoading(false);
     }
@@ -65,7 +65,7 @@ class UserProvider with ChangeNotifier {
         _profileCompleted = localData['profileCompleted'] ?? false;
       }
     } catch (e) {
-      print('Error loading local data: $e');
+      // Error loading local data
     } finally {
       _setLoading(false);
     }
@@ -117,7 +117,6 @@ class UserProvider with ChangeNotifier {
       
       notifyListeners();
     } catch (e) {
-      print('Error updating user profile: $e');
       rethrow;
     }
   }
@@ -143,7 +142,6 @@ class UserProvider with ChangeNotifier {
       
       notifyListeners();
     } catch (e) {
-      print('Error marking profile as completed: $e');
       rethrow;
     }
   }
@@ -154,7 +152,6 @@ class UserProvider with ChangeNotifier {
       await AuthService.signOut();
       await clearUserData();
     } catch (e) {
-      print('Error signing out: $e');
       rethrow;
     }
   }

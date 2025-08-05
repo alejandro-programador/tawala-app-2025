@@ -8,18 +8,18 @@ class ImageUtils {
     try {
       // Leer la imagen original
       final bytes = await imageFile.readAsBytes();
-      print('Tamaño original de la imagen: ${bytes.length} bytes');
+      // Original image size: ${bytes.length} bytes
       
       // Intentar decodificar la imagen
       final image = img.decodeImage(bytes);
       
       if (image == null) {
-        print('Error: No se pudo decodificar la imagen. Formato de archivo: ${path.extension(imageFile.path)}');
+        // Error: Could not decode image. File format: ${path.extension(imageFile.path)}
         // Si no se puede decodificar, devolver la imagen original
         return imageFile;
       }
 
-      print('Dimensiones originales: ${image.width}x${image.height}');
+      // Original dimensions: ${image.width}x${image.height}
 
       // Calcular las nuevas dimensiones manteniendo la proporción
       int width = image.width;
@@ -35,7 +35,7 @@ class ImageUtils {
         }
       }
 
-      print('Nuevas dimensiones: ${width}x${height}');
+      // New dimensions: ${width}x${height}
 
       // Redimensionar la imagen
       final thumbnail = img.copyResize(
@@ -47,7 +47,7 @@ class ImageUtils {
 
       // Comprimir la imagen
       final compressedBytes = img.encodeJpg(thumbnail, quality: 85);
-      print('Tamaño después de la compresión: ${compressedBytes.length} bytes');
+      // Size after compression: ${compressedBytes.length} bytes
 
       // Guardar la imagen comprimida en un archivo temporal
       final tempDir = await getTemporaryDirectory();
@@ -57,7 +57,7 @@ class ImageUtils {
 
       return thumbnailFile;
     } catch (e) {
-      print('Error en createThumbnail: $e');
+      // Error in createThumbnail
       // En caso de error, devolver la imagen original
       return imageFile;
     }

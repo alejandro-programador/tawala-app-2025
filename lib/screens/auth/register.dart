@@ -13,13 +13,13 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _emailController =
-      TextEditingController(text: 'alexperezofficial01@gmail.com');
+      TextEditingController();
   final TextEditingController _passwordController =
-      TextEditingController(text: '123456');
+      TextEditingController();
   final TextEditingController _nameController =
-      TextEditingController(text: 'Juan Pérez');
+      TextEditingController();
   final TextEditingController _phoneController =
-      TextEditingController(text: '+50660000000');
+      TextEditingController();
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -27,17 +27,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void initState() {
     super.initState();
-    print('initState ejecutado');
+    // initState executed
     checkConnectivity();
   }
 
   void checkConnectivity() async {
-    print('Iniciando checkConnectivity');
+    // Starting connectivity check
     try {
       var result = await Connectivity().checkConnectivity();
-      print('Conectividad: $result');
+              // Connectivity: $result
     } catch (e) {
-      print('Error al verificar conectividad: $e');
+              // Error checking connectivity
     }
   }
 
@@ -88,10 +88,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
       }
     } on FirebaseAuthException catch (e) {
-      print('Error de autenticación: ${e.message}');
+              // Authentication error
       setState(() => _errorMessage = e.message);
     } catch (e) {
-      print('Error general: ${e.toString()}');
+              // General error
       setState(() => _errorMessage = e.toString());
     } finally {
       setState(() => _isLoading = false);

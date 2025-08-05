@@ -57,24 +57,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       final userId = userProvider.userId;
       if (userId == null) throw Exception('Usuario no autenticado');
 
-      print('Iniciando procesamiento de imagen...');
+      // Starting image processing
       // Crear thumbnail de la imagen
       final thumbnailFile = await ImageUtils.createThumbnail(_selectedImage!);
-      print('Thumbnail creado exitosamente');
+              // Thumbnail created successfully
 
       final fileName = '${const Uuid().v4()}${path.extension(_selectedImage!.path)}';
       final ref = FirebaseStorage.instance.ref().child('users/profile_photo').child(fileName);
       
-      print('Iniciando subida a Firebase Storage...');
+              // Starting upload to Firebase Storage
       // Subir el thumbnail en lugar de la imagen original
       await ref.putFile(thumbnailFile);
-      print('Imagen subida exitosamente');
+              // Image uploaded successfully
       
       final downloadUrl = await ref.getDownloadURL();
-      print('URL de descarga obtenida: $downloadUrl');
+              // Download URL obtained
       return downloadUrl;
     } catch (e) {
-      print('Error al subir la imagen: $e');
+              // Error uploading image
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error al subir la imagen: $e'),

@@ -63,7 +63,7 @@ class _SplashScreenState extends State<SplashScreen> {
         }
       }
     } catch (e) {
-      print('Error en splash screen: $e');
+      // Error in splash screen
       // En caso de error, ir al login
       if (mounted) {
         Navigator.pushReplacementNamed(context, AppRoutes.login);

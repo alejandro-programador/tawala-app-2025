@@ -3,11 +3,73 @@ import 'package:provider/provider.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/screens/content/user/edit_profile.dart';
 import 'package:tawalaapp/providers/language_provider.dart';
+import 'package:tawalaapp/providers/contacts_consent_provider.dart';
 import 'package:tawalaapp/config/routes.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
+import 'package:tawalaapp/widgets/contacts_consent_dialog.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({Key? key}) : super(key: key);
+
+  Future<void> _showPrivacySettings(BuildContext context) async {
+    final consentProvider = Provider.of<ContactsConsentProvider>(context, listen: false);
+    
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Configuración de Privacidad'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Acceso a Contactos',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                consentProvider.hasConsent 
+                  ? '✅ Permisos concedidos'
+                  : '❌ Permisos no concedidos',
+                style: TextStyle(
+                  color: consentProvider.hasConsent ? Colors.green : Colors.red,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Esta aplicación accede a tu lista de contactos para mostrar qué contactos tuyos también usan la aplicación.',
+                style: TextStyle(fontSize: 14, color: Colors.grey),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cerrar'),
+            ),
+            if (consentProvider.hasConsent)
+              TextButton(
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  await ContactsConsentDialog.showRevokeDialog(context);
+                },
+                child: const Text('Revocar Permisos', style: TextStyle(color: Colors.red)),
+              )
+            else
+              TextButton(
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  await ContactsConsentDialog.show(context);
+                },
+                child: const Text('Conceder Permisos', style: TextStyle(color: Colors.green)),
+              ),
+          ],
+        );
+      },
+    );
+  }
 
   Future<void> _showLogoutDialog(BuildContext context) async {
     return showDialog(
@@ -76,6 +138,8 @@ class ProfileScreen extends StatelessWidget {
                                   builder: (context) => const EditProfileScreen(),
                                 ),
                               );
+                            } else if (value == 'privacy_settings') {
+                              _showPrivacySettings(context);
                             } else if (value == 'logout') {
                               _showLogoutDialog(context);
                             }
@@ -88,6 +152,16 @@ class ProfileScreen extends StatelessWidget {
                                   Icon(Icons.edit, size: 20),
                                   SizedBox(width: 8),
                                   Text('Editar Perfil'),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem<String>(
+                              value: 'privacy_settings',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.privacy_tip, size: 20),
+                                  SizedBox(width: 8),
+                                  Text('Configuración de Privacidad'),
                                 ],
                               ),
                             ),
