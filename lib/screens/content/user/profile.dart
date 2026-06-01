@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
+import 'package:tawalaapp/config/routes.dart';
 import 'package:tawalaapp/screens/content/user/edit_profile.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -164,7 +165,7 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: InkWell(
-                              onTap: () {},
+                              onTap: () => AppRoutes.openEncrypt(context),
                               borderRadius: BorderRadius.circular(18),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -186,7 +187,7 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: InkWell(
-                              onTap: () {},
+                              onTap: () => AppRoutes.openContactUs(context),
                               borderRadius: BorderRadius.circular(18),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,

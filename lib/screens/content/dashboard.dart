@@ -197,7 +197,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: InkWell(
-                        onTap: () {},
+                        onTap: () => AppRoutes.openEncrypt(context),
                         borderRadius: BorderRadius.circular(16),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -219,7 +219,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: InkWell(
-                        onTap: () {},
+                        onTap: () => AppRoutes.openContactUs(context),
                         borderRadius: BorderRadius.circular(16),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
