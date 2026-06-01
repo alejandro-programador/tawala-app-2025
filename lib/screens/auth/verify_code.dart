@@ -35,7 +35,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('¡Email verificado exitosamente! Redirigiendo al login...'),
+              content: Text('¡Correo verificado! Redirigiendo al inicio de sesión...'),
               backgroundColor: Colors.green,
               duration: Duration(seconds: 2),
             ),
@@ -52,12 +52,12 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
         }
       } else {
         setState(() {
-          _errorMessage = 'El email aún no ha sido verificado. Por favor, revisa tu correo y haz clic en el enlace de verificación.';
+          _errorMessage = 'El correo aún no ha sido verificado. Revisa tu bandeja y haz clic en el enlace.';
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error al verificar el email: $e';
+        _errorMessage = 'Error al verificar el correo: $e';
       });
     } finally {
       setState(() {
@@ -71,13 +71,13 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
       await FirebaseAuth.instance.currentUser?.sendEmailVerification();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Se ha reenviado el email de verificación'),
+          content: Text('Se ha reenviado el correo de verificación'),
           backgroundColor: Colors.green,
         ),
       );
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error al reenviar el email de verificación: $e';
+        _errorMessage = 'Error al reenviar el correo de verificación: $e';
       });
     }
   }
@@ -102,7 +102,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                 const SizedBox(height: 32),
                 // Title
                 const Text(
-                  'Verificar Email',
+                  'Verificar correo',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
@@ -145,7 +145,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
                         : const Text(
-                            'Verificar Email',
+                            'Verificar correo',
                             style: TextStyle(fontSize: 18, color: Colors.white),
                           ),
                   ),
@@ -156,7 +156,7 @@ class _VerifyCodeScreenState extends State<VerifyCodeScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Text(
-                      "¿No recibiste el email? ",
+                      '¿No recibiste el correo? ',
                       style: TextStyle(color: Colors.grey),
                     ),
                     TextButton(

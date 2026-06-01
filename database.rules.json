@@ -4,12 +4,14 @@
       ".read": false,
       ".write": false,
       "$chatId": {
-        ".read": "auth != null && data.child('users').child(auth.uid).exists()",
-        ".write": "auth != null && (!data.exists() ? newData.child('users').child(auth.uid).exists() : data.child('users').child(auth.uid).exists())",
+        ".read": "auth != null && (!data.exists() || data.child('users').child(auth.uid).exists())",
+        ".write": "auth != null && ((!data.exists() && newData.child('users').child(auth.uid).exists()) || data.child('users').child(auth.uid).exists())",
         "users": {
-          ".read": "auth != null && data.parent().child('users').child(auth.uid).exists()",
+          ".read": "auth != null && (!root.child('messages').child($chatId).exists() || root.child('messages').child($chatId).child('users').child(auth.uid).exists())",
           "$uid": {
-            ".write": "auth != null && (auth.uid == $uid || (!data.parent().parent().exists() && newData.parent().parent().child('users').child(auth.uid).exists()))"
+            ".read": "auth != null && (auth.uid == $uid || !root.child('messages').child($chatId).exists() || root.child('messages').child($chatId).child('users').child(auth.uid).exists())",
+            ".validate": "newData.isBoolean() && newData.val() == true",
+            ".write": "auth != null && (auth.uid == $uid || (!data.exists() && (!root.child('messages').child($chatId).exists() || root.child('messages').child($chatId).child('users').child(auth.uid).exists())))"
           }
         },
         "lastMessage": {
@@ -17,7 +19,8 @@
           ".write": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists()"
         },
         "createdAt": {
-          ".write": "auth != null && !data.exists() && newData.parent().child('users').child(auth.uid).exists()"
+          ".read": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists()",
+          ".write": "auth != null && !data.exists() && root.child('messages').child($chatId).child('users').child(auth.uid).exists()"
         },
         "messages": {
           ".read": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists()",
@@ -36,6 +39,7 @@
         ".read": "auth != null && auth.uid == $userId",
         ".indexOn": ["lastMessage/timestamp"],
         "$chatId": {
+          ".read": "auth != null && auth.uid == $userId",
           ".write": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists() && root.child('messages').child($chatId).child('users').child($userId).exists()"
         }
       }

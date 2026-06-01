@@ -16,7 +16,7 @@ class WelcomeView2 extends StatelessWidget {
               child: TextButton(
                 onPressed: () {},
                 child: const Text(
-                  'Skip',
+                  'Omitir',
                   style: TextStyle(color: Colors.grey, fontSize: 16),
                 ),
               ),
@@ -112,7 +112,7 @@ class WelcomeView2 extends StatelessWidget {
                         elevation: 0,
                       ),
                       child: const Text(
-                        'Next',
+                        'Siguiente',
                         style: TextStyle(fontSize: 18, color: Colors.white),
                       ),
                     ),

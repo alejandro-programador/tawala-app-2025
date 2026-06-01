@@ -3,9 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:tawalaapp/config/routes.dart';
-import 'package:tawalaapp/screens/home_screen.dart';
-import '../content/user/profile.dart';
-import '../content/user/create_profile.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -41,7 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!credential.user!.emailVerified) {
         await FirebaseAuth.instance.signOut();
         setState(() {
-          _errorMessage = 'Por favor, verifica tu email antes de iniciar sesión.';
+          _errorMessage = 'Por favor, verifica tu correo antes de iniciar sesión.';
         });
         return;
       }
@@ -75,13 +72,13 @@ class _LoginScreenState extends State<LoginScreen> {
       String errorMessage;
       switch (e.code) {
         case 'user-not-found':
-          errorMessage = 'No existe una cuenta con este email.';
+          errorMessage = 'No existe una cuenta con este correo.';
           break;
         case 'wrong-password':
           errorMessage = 'Contraseña incorrecta.';
           break;
         case 'invalid-email':
-          errorMessage = 'El formato del email no es válido.';
+          errorMessage = 'El formato del correo no es válido.';
           break;
         case 'user-disabled':
           errorMessage = 'Esta cuenta ha sido deshabilitada.';
@@ -148,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
-                      hintText: 'Email address',
+                      hintText: 'Correo electrónico',
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -163,10 +160,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Por favor ingresa tu email';
+                        return 'Por favor ingresa tu correo';
                       }
                       if (!value.contains('@')) {
-                        return 'Por favor ingresa un email válido';
+                        return 'Por favor ingresa un correo válido';
                       }
                       return null;
                     },
@@ -177,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     controller: _passwordController,
                     obscureText: true,
                     decoration: InputDecoration(
-                      hintText: 'Password',
+                      hintText: 'Contraseña',
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -226,41 +223,50 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: _isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(
-                              'Login',
+                              'Iniciar sesión',
                               style: TextStyle(fontSize: 18, color: Colors.white),
                             ),
                     ),
                   ),
                   const SizedBox(height: 16),
                   // Google button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: OutlinedButton.icon(
-                      onPressed: () {},
-                      icon: Image.network(
-                        'https://upload.wikimedia.org/wikipedia/commons/4/4a/Logo_2013_Google.png',
-                        height: 24,
-                      ),
-                      label: const Text(
-                        'Continue with Google',
-                        style: TextStyle(fontSize: 16, color: Colors.black),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Colors.grey.shade300),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        backgroundColor: Colors.white,
-                      ),
-                    ),
-                  ),
+                  // SizedBox(
+                  //   width: double.infinity,
+                  //   height: 56,
+                  //   child: OutlinedButton.icon(
+                  //     onPressed: () {},
+                  //     icon: Image.network(
+                  //       'https://upload.wikimedia.org/wikipedia/commons/4/4a/Logo_2013_Google.png',
+                  //       height: 24,
+                  //     ),
+                  //     label: const Text(
+                  //       'Continuar con Google',
+                  //       style: TextStyle(fontSize: 16, color: Colors.black),
+                  //     ),
+                  //     style: OutlinedButton.styleFrom(
+                  //       side: BorderSide(color: Colors.grey.shade300),
+                  //       shape: RoundedRectangleBorder(
+                  //         borderRadius: BorderRadius.circular(12),
+                  //       ),
+                  //       backgroundColor: Colors.white,
+                  //     ),
+                  //   ),
+                  // ),
                   const SizedBox(height: 16),
                   // Forgot password
                   TextButton(
-                    onPressed: () {},
+                    onPressed: _isLoading
+                        ? null
+                        : () {
+                            final email = _emailController.text.trim();
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.forgotPassword,
+                              arguments: email.isNotEmpty ? email : null,
+                            );
+                          },
                     child: const Text(
-                      'Forgot password?',
+                      '¿Olvidaste tu contraseña?',
                       style: TextStyle(color: Colors.pinkAccent),
                     ),
                   ),
@@ -269,13 +275,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        "Don't have an account? ",
+                        '¿No tienes cuenta? ',
                         style: TextStyle(color: Colors.grey),
                       ),
                       TextButton(
-                        onPressed: () {},
+                        onPressed: _isLoading
+                            ? null
+                            : () => Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.register,
+                                ),
                         child: const Text(
-                          'Sign up',
+                          'Regístrate',
                           style: TextStyle(color: Colors.pinkAccent),
                         ),
                       ),

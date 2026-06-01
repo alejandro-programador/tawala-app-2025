@@ -17,8 +17,45 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final currentUser = FirebaseAuth.instance.currentUser;
+  final TextEditingController _searchController = TextEditingController();
   int _selectedTabIndex = 0;
   int _selectedBottomIndex = 0;
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  bool _matchesChatSearch({
+    required String contactName,
+    required String lastMessageText,
+  }) {
+    if (_searchQuery.isEmpty) return true;
+    final name = contactName.toLowerCase();
+    final preview = lastMessageText.toLowerCase();
+    return name.contains(_searchQuery) || preview.contains(_searchQuery);
+  }
+
+  Future<Map<String, Map<String, dynamic>>> _loadContactProfiles(
+    List<String> userIds,
+  ) async {
+    final uniqueIds = userIds.toSet().where((id) => id.isNotEmpty).toList();
+    final profiles = <String, Map<String, dynamic>>{};
+
+    await Future.wait(
+      uniqueIds.map((id) async {
+        final doc =
+            await FirebaseFirestore.instance.collection('users').doc(id).get();
+        if (doc.exists && doc.data() != null) {
+          profiles[id] = doc.data()!;
+        }
+      }),
+    );
+
+    return profiles;
+  }
 
   String _getGroupForTab(int index) {
     switch (index) {
@@ -31,6 +68,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
       default:
         return 'Todo';
     }
+  }
+
+  Future<void> _signOut() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cerrar sesión', style: TextStyle(color: Colors.black)),
+        content: const Text('¿Seguro que deseas salir de tu cuenta?', style: TextStyle(color: Colors.black)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Salir'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    await FirebaseAuth.instance.signOut();
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
   }
 
   @override
@@ -106,6 +169,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         case 'help':
                           Navigator.pushNamed(context, AppRoutes.help);
                           break;
+                        case 'logout':
+                          _signOut();
+                          break;
                       }
                     },
                     itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -139,15 +205,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ],
                         ),
                       ),
+                      const PopupMenuItem<String>(
+                        value: 'logout',
+                        child: Row(
+                          children: [
+                            Icon(Icons.logout, size: 20),
+                            SizedBox(width: 8),
+                            Text('Cerrar sesión'),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
+                      controller: _searchController,
+                      onChanged: (value) {
+                        setState(() {
+                          _searchQuery = value.trim().toLowerCase();
+                        });
+                      },
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.search, size: 22),
-                        hintText: 'Buscar',
-                        contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 0),
+                        hintText: 'Buscar chats',
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.clear, size: 20),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                              )
+                            : null,
+                        contentPadding:
+                            const EdgeInsets.symmetric(vertical: 0, horizontal: 0),
                         filled: true,
                         fillColor: Colors.grey[100],
                         border: OutlineInputBorder(
@@ -196,7 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: InkWell(
-                        onTap: () => AppRoutes.openEncrypt(context),
+                        onTap: () => AppRoutes.showEncryptionInfo(context),
                         borderRadius: BorderRadius.circular(16),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -350,70 +442,150 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     });
 
                     if (userChats.isEmpty) {
-                      return const Center(
+                      return Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey),
-                            SizedBox(height: 16),
+                            const Icon(Icons.chat_bubble_outline,
+                                size: 48, color: Colors.grey),
+                            const SizedBox(height: 16),
                             Text(
-                              'No tienes chats activos',
-                              style: TextStyle(color: Colors.grey),
+                              _searchQuery.isEmpty
+                                  ? 'No tienes chats activos'
+                                  : 'No hay chats en esta categoría',
+                              style: const TextStyle(color: Colors.grey),
                             ),
                           ],
                         ),
                       );
                     }
 
-                    return ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                      itemCount: userChats.length,
-                      itemBuilder: (context, index) {
-                        try {
-                          final chat = userChats[index];
-                          final chatData = chat.value as Map<dynamic, dynamic>;
-                          final lastMessage =
-                              chatData['lastMessage'] as Map<dynamic, dynamic>? ?? {};
-                          final otherUserId = chatData['otherUserId'] as String?;
-                          if (otherUserId == null) {
-                            return const SizedBox.shrink();
-                          }
+                    final otherUserIds = userChats
+                        .map((chat) =>
+                            (chat.value as Map<dynamic, dynamic>)['otherUserId']
+                                as String?)
+                        .whereType<String>()
+                        .toList();
 
-                          return FutureBuilder<DocumentSnapshot>(
-                            future: FirebaseFirestore.instance.collection('users').doc(otherUserId).get(),
-                            builder: (context, userSnapshot) {
-                              if (!userSnapshot.hasData) {
+                    final profileCacheKey = (List<String>.from(otherUserIds)
+                          ..sort())
+                        .join('|');
+
+                    return FutureBuilder<Map<String, Map<String, dynamic>>>(
+                      key: ValueKey(profileCacheKey),
+                      future: _loadContactProfiles(otherUserIds),
+                      builder: (context, profilesSnapshot) {
+                        if (profilesSnapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(child: CircularProgressIndicator());
+                        }
+
+                        final profiles = profilesSnapshot.data ?? {};
+
+                        final filteredChats = userChats.where((chat) {
+                          final chatData = chat.value as Map<dynamic, dynamic>;
+                          final otherUserId =
+                              chatData['otherUserId'] as String?;
+                          if (otherUserId == null) return false;
+
+                          final lastMessage = chatData['lastMessage']
+                                  as Map<dynamic, dynamic>? ??
+                              {};
+                          final lastMessageText =
+                              lastMessage['text']?.toString() ?? '';
+                          final userData = profiles[otherUserId];
+                          final contactName =
+                              userData?['fullName']?.toString() ?? 'Sin nombre';
+
+                          return _matchesChatSearch(
+                            contactName: contactName,
+                            lastMessageText: lastMessageText,
+                          );
+                        }).toList();
+
+                        if (filteredChats.isEmpty) {
+                          return Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.search_off,
+                                    size: 48, color: Colors.grey),
+                                const SizedBox(height: 16),
+                                Text(
+                                  _searchQuery.isEmpty
+                                      ? 'No tienes chats activos'
+                                      : 'No hay chats que coincidan con "$_searchQuery"',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+
+                        return ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                          itemCount: filteredChats.length,
+                          itemBuilder: (context, index) {
+                            try {
+                              final chat = filteredChats[index];
+                              final chatData =
+                                  chat.value as Map<dynamic, dynamic>;
+                              final lastMessage = chatData['lastMessage']
+                                      as Map<dynamic, dynamic>? ??
+                                  {};
+                              final otherUserId =
+                                  chatData['otherUserId'] as String?;
+                              if (otherUserId == null) {
                                 return const SizedBox.shrink();
                               }
 
-                              final userData = userSnapshot.data!.data() as Map<String, dynamic>;
-                              final unreadCount = 0;
+                              final userData = profiles[otherUserId];
+                              if (userData == null) {
+                                return const SizedBox.shrink();
+                              }
+
+                              const defaultAvatar =
+                                  'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop';
+
+                              final lastMessageText =
+                                  lastMessage['text']?.toString() ?? '';
+                              final lastMessageTime = _formatChatTime(
+                                lastMessage['timestamp'],
+                              );
 
                               return _chatItem(
                                 selected: false,
-                                unread: unreadCount,
+                                unread: 0,
                                 name: userData['fullName'] ?? 'Sin nombre',
-                                lastMessage: lastMessage['text'] ?? '',
-                                imageUrl: userData['profileImageUrl'] ?? 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+                                lastMessage: lastMessageText,
+                                time: lastMessageTime,
+                                imageUrl: userData['profileImageUrl']
+                                        ?.toString() ??
+                                    defaultAvatar,
                                 onTap: () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
                                       builder: (context) => ChatScreen(
                                         otherUserId: otherUserId,
-                                        otherUserName: userData['fullName'] ?? 'Sin nombre',
-                                        otherUserImageUrl: userData['profileImageUrl'] ?? 'https://images.unsplash.com/photo-1633332755192-727a05c4013d?q=80&w=1480&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+                                        otherUserName:
+                                            userData['fullName'] ?? 'Sin nombre',
+                                        otherUserImageUrl:
+                                            userData['profileImageUrl']
+                                                    ?.toString() ??
+                                                defaultAvatar,
                                       ),
                                     ),
                                   );
                                 },
                               );
-                            },
-                          );
-                        } catch (e) {
-                          print('Error al construir chat item: $e');
-                          return const SizedBox.shrink();
-                        }
+                            } catch (e) {
+                              print('Error al construir chat item: $e');
+                              return const SizedBox.shrink();
+                            }
+                          },
+                        );
                       },
                     );
                   } catch (e) {
@@ -431,11 +603,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
+String _formatChatTime(dynamic timestamp) {
+  if (timestamp is int) {
+    final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    return '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+  }
+  return '';
+}
+
 Widget _chatItem({
   required bool selected,
   required int unread,
   required String name,
   required String lastMessage,
+  required String time,
   required String imageUrl,
   required VoidCallback onTap,
 }) {
@@ -458,10 +639,20 @@ Widget _chatItem({
           ),
         ),
       ),
-      title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+      title: Text(
+        name,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          color: Colors.black,
+          fontSize: 16,
+        ),
+      ),
       subtitle: Text(
-        lastMessage,
-        style: TextStyle(color: selected ? Colors.white : Colors.black),
+        lastMessage.isNotEmpty ? lastMessage : 'Sin mensajes',
+        style: TextStyle(
+          color: Colors.grey.shade500,
+          fontSize: 14,
+        ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
@@ -469,7 +660,14 @@ Widget _chatItem({
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          const Text('02:11', style: TextStyle(fontSize: 13, color: Colors.grey)),
+          Text(
+            time,
+            style: const TextStyle(
+              fontSize: 13,
+              color: Colors.black,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
           if (unread > 0)
             Container(
               margin: const EdgeInsets.only(top: 4),

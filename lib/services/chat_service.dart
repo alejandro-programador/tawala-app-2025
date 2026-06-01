@@ -20,9 +20,13 @@ class ChatService {
   static DatabaseReference chatRef(String chatId) => messagesRef.child(chatId);
 
   static Future<bool> isParticipant(String chatId, String userId) async {
-    final snapshot =
-        await chatRef(chatId).child('users').child(userId).get();
-    return snapshot.exists;
+    try {
+      final snapshot =
+          await chatRef(chatId).child('users').child(userId).get();
+      return snapshot.exists && snapshot.value == true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Crea el chat si no existe y actualiza el índice de ambos participantes.
@@ -36,7 +40,6 @@ class ChatService {
 
     final chatId = chatIdFor(currentUserId, otherUserId);
     final ref = chatRef(chatId);
-    final existing = await ref.get();
 
     final lastMessage = {
       'text': '',
@@ -44,19 +47,28 @@ class ChatService {
       'senderId': currentUserId,
     };
 
-    if (!existing.exists) {
-      await ref.set({
-        'users': {
-          currentUserId: true,
-          otherUserId: true,
-        },
-        'lastMessage': lastMessage,
-        'createdAt': ServerValue.timestamp,
-      });
+    final hasSelf = await isParticipant(chatId, currentUserId);
+    final hasOther = await isParticipant(chatId, otherUserId);
+    final isNewChat = !hasSelf && !hasOther;
+
+    if (!hasSelf) {
+      await ref.child('users').child(currentUserId).set(true);
+    }
+    if (!hasOther) {
+      await ref.child('users').child(otherUserId).set(true);
+    }
+
+    if (isNewChat) {
+      await ref.child('lastMessage').set(lastMessage);
+      await ref.child('createdAt').set(ServerValue.timestamp);
     } else {
-      final users = existing.child('users');
-      if (!users.child(currentUserId).exists || !users.child(otherUserId).exists) {
-        throw StateError('No tienes acceso a esta conversación');
+      try {
+        final lastMsgSnap = await ref.child('lastMessage').get();
+        if (!lastMsgSnap.exists) {
+          await ref.child('lastMessage').set(lastMessage);
+        }
+      } catch (_) {
+        await ref.child('lastMessage').set(lastMessage);
       }
     }
 

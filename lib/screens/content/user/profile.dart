@@ -91,7 +91,7 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 24),
                     // Full Name
-                    const Text('Full Name', style: TextStyle(color: Colors.grey)),
+                    const Text('Nombre completo', style: TextStyle(color: Colors.grey)),
                     const SizedBox(height: 4),
                     TextField(
                       controller: TextEditingController(text: userProvider.fullName),
@@ -112,7 +112,7 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     // Phone Number
-                    const Text('Phone Number', style: TextStyle(color: Colors.grey)),
+                    const Text('Número de teléfono', style: TextStyle(color: Colors.grey)),
                     const SizedBox(height: 4),
                     TextField(
                       controller: TextEditingController(text: userProvider.phone),
@@ -133,7 +133,7 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     // Email Address
-                    const Text('Email Address', style: TextStyle(color: Colors.grey)),
+                    const Text('Correo electrónico', style: TextStyle(color: Colors.grey)),
                     const SizedBox(height: 4),
                     TextField(
                       controller: TextEditingController(text: userProvider.email),
@@ -165,7 +165,7 @@ class ProfileScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(18),
                             ),
                             child: InkWell(
-                              onTap: () => AppRoutes.openEncrypt(context),
+                              onTap: () => AppRoutes.showEncryptionInfo(context),
                               borderRadius: BorderRadius.circular(18),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,

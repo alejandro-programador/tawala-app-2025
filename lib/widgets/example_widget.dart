@@ -6,7 +6,7 @@ class ExampleWidget extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(16),
       color: Colors.blueAccent,
-      child: Text('Example Widget', style: TextStyle(color: Colors.white)),
+      child: const Text('Widget de ejemplo', style: TextStyle(color: Colors.white)),
     );
   }
 } 

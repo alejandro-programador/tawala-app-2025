@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:tawalaapp/config/routes.dart';
 import 'login.dart';
 import 'verify_code.dart';
 
@@ -13,10 +14,10 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  final TextEditingController _fullNameController = TextEditingController(text: 'Juan Pérez');
-  final TextEditingController _phoneController = TextEditingController(text: '+1234567890');
-  final TextEditingController _emailController = TextEditingController(text: 'sistemas.de.alejandro@gmail.com');
-  final TextEditingController _passwordController = TextEditingController(text: '123456');
+  final TextEditingController _fullNameController = TextEditingController(text: '');
+  final TextEditingController _phoneController = TextEditingController(text: '');
+  final TextEditingController _emailController = TextEditingController(text: '');
+  final TextEditingController _passwordController = TextEditingController(text: '');
   final TextEditingController _verificationCodeController = TextEditingController();
   bool _isLoading = false;
   String? _errorMessage;
@@ -94,7 +95,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           errorMessage = 'La contraseña es demasiado débil.';
           break;
         case 'operation-not-allowed':
-          errorMessage = 'El registro con email y contraseña no está habilitado.';
+          errorMessage = 'El registro con correo y contraseña no está habilitado.';
           break;
         default:
           errorMessage = 'Error en la autenticación: ${e.message}';
@@ -134,7 +135,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('¡Email verificado exitosamente! Redirigiendo al login...'),
+              content: Text('¡Correo verificado! Redirigiendo al inicio de sesión...'),
               backgroundColor: Colors.green,
               duration: Duration(seconds: 2),
             ),
@@ -151,12 +152,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }
       } else {
         setState(() {
-          _errorMessage = 'El email aún no ha sido verificado. Por favor, revisa tu correo.';
+          _errorMessage = 'El correo aún no ha sido verificado. Revisa tu bandeja de entrada.';
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error al verificar el email: $e';
+        _errorMessage = 'Error al verificar el correo: $e';
       });
     } finally {
       setState(() {
@@ -206,7 +207,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _fullNameController,
                     decoration: InputDecoration(
-                      hintText: 'Full Name',
+                      hintText: 'Nombre completo',
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -219,7 +220,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         borderSide: BorderSide(color: Colors.grey.shade300),
                       ),
                     ),
-                    validator: (value) => value == null || value.isEmpty ? 'Enter your full name' : null,
+                    validator: (value) => value == null || value.isEmpty ? 'Ingresa tu nombre completo' : null,
                   ),
                   const SizedBox(height: 16),
                   // Phone Number field
@@ -227,7 +228,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _phoneController,
                     keyboardType: TextInputType.phone,
                     decoration: InputDecoration(
-                      hintText: 'Phone Number',
+                      hintText: 'Número de teléfono',
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -240,7 +241,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         borderSide: BorderSide(color: Colors.grey.shade300),
                       ),
                     ),
-                    validator: (value) => value == null || value.isEmpty ? 'Enter your phone number' : null,
+                    validator: (value) => value == null || value.isEmpty ? 'Ingresa tu número de teléfono' : null,
                   ),
                   const SizedBox(height: 16),
                   // Email field
@@ -248,7 +249,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
-                      hintText: 'Email Address',
+                      hintText: 'Correo electrónico',
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -261,7 +262,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         borderSide: BorderSide(color: Colors.grey.shade300),
                       ),
                     ),
-                    validator: (value) => value == null || value.isEmpty ? 'Enter your email' : null,
+                    validator: (value) => value == null || value.isEmpty ? 'Ingresa tu correo electrónico' : null,
                   ),
                   const SizedBox(height: 16),
                   // Password field
@@ -269,7 +270,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _passwordController,
                     obscureText: true,
                     decoration: InputDecoration(
-                      hintText: 'Password',
+                      hintText: 'Contraseña',
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
@@ -282,7 +283,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         borderSide: BorderSide(color: Colors.grey.shade300),
                       ),
                     ),
-                    validator: (value) => value == null || value.length < 6 ? 'Password must be at least 6 characters' : null,
+                    validator: (value) => value == null || value.length < 6 ? 'La contraseña debe tener al menos 6 caracteres' : null,
                   ),
                   const SizedBox(height: 24),
                   if (_errorMessage != null)
@@ -314,47 +315,52 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: _isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(
-                              'Sign Up',
+                              'Registrarse',
                               style: TextStyle(fontSize: 18, color: Colors.white),
                             ),
                     ),
                   ),
                   const SizedBox(height: 16),
                   // Google button (no implementado)
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: OutlinedButton.icon(
-                      onPressed: () {},
-                      icon: Image.network(
-                        'https://upload.wikimedia.org/wikipedia/commons/4/4a/Logo_2013_Google.png',
-                        height: 24,
-                      ),
-                      label: const Text(
-                        'Continue with Google',
-                        style: TextStyle(fontSize: 16, color: Colors.black),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Colors.grey.shade300),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        backgroundColor: Colors.white,
-                      ),
-                    ),
-                  ),
+                  // SizedBox(
+                  //   width: double.infinity,
+                  //   height: 56,
+                  //   child: OutlinedButton.icon(
+                  //     onPressed: () {},
+                  //     icon: Image.network(
+                  //       'https://upload.wikimedia.org/wikipedia/commons/4/4a/Logo_2013_Google.png',
+                  //       height: 24,
+                  //     ),
+                  //     label: const Text(
+                  //       'Continuar con Google',
+                  //       style: TextStyle(fontSize: 16, color: Colors.black),
+                  //     ),
+                  //     style: OutlinedButton.styleFrom(
+                  //       side: BorderSide(color: Colors.grey.shade300),
+                  //       shape: RoundedRectangleBorder(
+                  //         borderRadius: BorderRadius.circular(12),
+                  //       ),
+                  //       backgroundColor: Colors.white,
+                  //     ),
+                  //   ),
+                  // ),
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text(
-                        'Already have an account? ',
+                        '¿Ya tienes cuenta? ',
                         style: TextStyle(color: Colors.grey),
                       ),
                       TextButton(
-                        onPressed: () {},
+                        onPressed: _isLoading
+                            ? null
+                            : () => Navigator.pushReplacementNamed(
+                                  context,
+                                  AppRoutes.login,
+                                ),
                         child: const Text(
-                          'Login',
+                          'Iniciar sesión',
                           style: TextStyle(color: Colors.pinkAccent),
                         ),
                       ),
@@ -395,7 +401,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: _isLoading
                             ? const CircularProgressIndicator(color: Colors.white)
                             : const Text(
-                                'Verificar Email',
+                                'Verificar correo',
                                 style: TextStyle(fontSize: 18, color: Colors.white),
                               ),
                       ),

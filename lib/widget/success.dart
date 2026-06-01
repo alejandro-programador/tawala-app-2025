@@ -53,7 +53,7 @@ class SuccessWidget extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 32.0),
               child: Text(
-                redirectText ?? 'Redirecting in 5 seconds',
+                redirectText ?? 'Redirigiendo en 5 segundos',
                 style: const TextStyle(
                   color: Colors.grey,
                   fontSize: 15,

@@ -35,13 +35,13 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.2
   
-  # Firebase
-  firebase_core: ^2.24.2
-  firebase_auth: ^4.15.3
-  firebase_database: ^10.4.9
-  firebase_storage: ^11.5.6
-  cloud_firestore: ^4.13.6
-  firebase_app_check: ^0.2.1+14
+  # Firebase (versiones alineadas — evita error PigeonUserDetails en auth)
+  firebase_core: ^3.13.0
+  firebase_auth: ^5.5.4
+  firebase_database: ^11.3.6
+  firebase_storage: ^12.4.5
+  cloud_firestore: ^5.6.7
+  firebase_app_check: ^0.3.2+7
   path: ^1.8.3
   uuid: ^4.2.1
   provider: ^6.1.1
@@ -49,6 +49,7 @@ dependencies:
   file_picker: ^8.1.2
   url_launcher: ^6.3.1
   google_fonts: ^6.2.1
+  video_player: ^2.9.2
 
 dev_dependencies:
   flutter_test:

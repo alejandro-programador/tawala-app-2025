@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:tawalaapp/firebase_options.dart';
 import 'package:provider/provider.dart';
-import 'package:tawalaapp/screens/auth/login.dart';
 import 'package:tawalaapp/config/routes.dart';
-import 'screens/auth/register.dart';
 import 'package:tawalaapp/config/app_theme.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
+import 'package:tawalaapp/screens/auth/auth_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
   } catch (e) {
     print('Error initializing Firebase: $e');
   }
@@ -33,7 +35,7 @@ class MyApp extends StatelessWidget {
         title: 'TawalaApp',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
-        initialRoute: AppRoutes.login,
+        home: const AuthGate(),
         onGenerateRoute: AppRoutes.generateRoute,
       ),
     );
@@ -110,7 +112,7 @@ class _MyHomePageState extends State<MyHomePage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             const Text(
-              'You have pushed the button this many times:',
+              'Has pulsado el botón esta cantidad de veces:',
             ),
             Text(
               '$_counter',
@@ -121,7 +123,7 @@ class _MyHomePageState extends State<MyHomePage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _incrementCounter,
-        tooltip: 'Increment',
+        tooltip: 'Incrementar',
         child: const Icon(Icons.add),
       ), // This trailing comma makes auto-formatting nicer for build methods.
     );

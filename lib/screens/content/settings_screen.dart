@@ -17,8 +17,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cerrar sesión'),
-        content: const Text('¿Seguro que deseas salir de tu cuenta?'),
+        title: const Text('Cerrar sesión', style: TextStyle(color: Colors.black)),
+        content: const Text('¿Seguro que deseas salir de tu cuenta?', style: TextStyle(color: Colors.black)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -74,6 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: const Icon(Icons.person_outline),
                     ),
                     title: const Text('Editar perfil'),
+                    textColor: Colors.black,
                     subtitle: const Text('Nombre, teléfono e imagen'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
@@ -90,8 +91,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       backgroundColor: Colors.pinkAccent[100],
                       child: const Icon(Icons.notifications_outlined),
                     ),
-                    title: const Text('Notificaciones'),
-                    subtitle: const Text('Alertas de mensajes nuevos'),
+                    title: const Text('Notificaciones', style: TextStyle(color: Colors.black)),
+                    subtitle: const Text('Alertas de mensajes nuevos', style: TextStyle(color: Colors.black)),
                     value: _notificationsEnabled,
                     onChanged: (value) {
                       setState(() => _notificationsEnabled = value);
@@ -103,9 +104,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: const Icon(Icons.lock_outline),
                     ),
                     title: const Text('Encriptar mensajes'),
+                    textColor: Colors.black,
                     subtitle: const Text('Protege tus conversaciones'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => AppRoutes.openEncrypt(context),
+                    onTap: () => AppRoutes.showEncryptionInfo(context),
                   ),
                   ListTile(
                     leading: CircleAvatar(
@@ -113,6 +115,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: const Icon(Icons.help_outline),
                     ),
                     title: const Text('Centro de ayuda'),
+                    textColor: Colors.black,
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.pushNamed(context, AppRoutes.help),
                   ),
