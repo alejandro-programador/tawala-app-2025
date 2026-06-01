@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:tawalaapp/config/routes.dart';
+import 'package:tawalaapp/screens/content/calls.dart';
+import 'package:tawalaapp/screens/content/status.dart';
+import 'package:tawalaapp/screens/content/user/profile.dart';
 import 'chat.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -16,6 +19,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final currentUser = FirebaseAuth.instance.currentUser;
   final DatabaseReference _messagesRef = FirebaseDatabase.instance.ref().child('messages');
   int _selectedTabIndex = 0;
+  int _selectedBottomIndex = 0;
 
   String _getGroupForTab(int index) {
     switch (index) {
@@ -51,10 +55,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
           BottomNavigationBarItem(icon: Icon(Icons.call), label: 'Llamadas'),
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Perfil'),
         ],
-        currentIndex: 0,
-        onTap: (i) {},
+        currentIndex: _selectedBottomIndex,
+        onTap: (index) {
+          setState(() {
+            _selectedBottomIndex = index;
+          });
+        },
       ),
-      body: SafeArea(
+      body: IndexedStack(
+        index: _selectedBottomIndex,
+        children: [
+          _buildChatsTab(),
+          const StatusScreen(),
+          const CallsScreen(),
+          const ProfileScreen(showBackButton: false),
+        ],
+      ),
+      floatingActionButton: _selectedBottomIndex == 0
+          ? FloatingActionButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/init-chat');
+              },
+              backgroundColor: Colors.black,
+              child: const Icon(Icons.add, color: Colors.white),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+
+  Widget _buildChatsTab() {
+    return SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -414,15 +445,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.pushNamed(context, '/init-chat');
-        },
-        backgroundColor: Colors.black,
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 }

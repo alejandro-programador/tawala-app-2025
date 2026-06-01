@@ -4,7 +4,9 @@ import 'package:tawalaapp/providers/user_provider.dart';
 import 'package:tawalaapp/screens/content/user/edit_profile.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({Key? key}) : super(key: key);
+  final bool showBackButton;
+
+  const ProfileScreen({Key? key, this.showBackButton = true}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -22,10 +24,13 @@ class ProfileScreen extends StatelessWidget {
                     // Top bar
                     Row(
                       children: [
-                        IconButton(
-                          icon: const Icon(Icons.arrow_back),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
+                        if (showBackButton)
+                          IconButton(
+                            icon: const Icon(Icons.arrow_back),
+                            onPressed: () => Navigator.of(context).pop(),
+                          )
+                        else
+                          const SizedBox(width: 48),
                         const Spacer(),
                         PopupMenuButton<String>(
                           icon: const Icon(Icons.settings, size: 22),
