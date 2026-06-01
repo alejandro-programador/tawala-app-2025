@@ -1,6 +1,15 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:tawalaapp/services/chat_service.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
 
 class ChatScreen extends StatefulWidget {
   final String otherUserId;
@@ -20,71 +29,260 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
-  final DatabaseReference _messagesRef = FirebaseDatabase.instance.ref().child('messages');
+  final ImagePicker _imagePicker = ImagePicker();
   final currentUser = FirebaseAuth.instance.currentUser;
   late String chatId;
   late DatabaseReference _chatRef;
+  bool _accessDenied = false;
+  bool _isUploadingAttachment = false;
 
   @override
   void initState() {
     super.initState();
-    // Crear un ID único para el chat entre los dos usuarios
-    chatId = _getChatId(currentUser!.uid, widget.otherUserId);
-    _chatRef = _messagesRef.child(chatId);
+    chatId = ChatService.chatIdFor(currentUser!.uid, widget.otherUserId);
+    _chatRef = ChatService.chatRef(chatId);
     _initializeChat();
   }
 
-  String _getChatId(String uid1, String uid2) {
-    // Asegurarse de que el chatId siempre tenga el mismo formato
-    final sortedIds = [uid1, uid2]..sort();
-    return '${sortedIds[0]}-${sortedIds[1]}';
-  }
-
   Future<void> _initializeChat() async {
-    // Verificar si el chat ya existe
-    final chatSnapshot = await _chatRef.get();
-    if (!chatSnapshot.exists) {
-      // Si no existe, crear la estructura inicial del chat
-      await _chatRef.set({
-        'users': {
-          currentUser!.uid: true,
-          widget.otherUserId: true,
-        },
-        'lastMessage': {
-          'text': '',
-          'timestamp': ServerValue.timestamp,
-          'senderId': currentUser!.uid,
-        },
-        'createdAt': ServerValue.timestamp,
-      });
+    try {
+      await ChatService.ensureChat(
+        currentUserId: currentUser!.uid,
+        otherUserId: widget.otherUserId,
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() => _accessDenied = true);
+      }
     }
   }
 
   void _sendMessage() async {
-    if (_messageController.text.trim().isEmpty) return;
-
-    final messageRef = _chatRef.child('messages').push();
-    final message = {
-      'text': _messageController.text.trim(),
+    final text = _messageController.text.trim();
+    if (text.isEmpty) return;
+    _messageController.clear();
+    await _sendMessageData({
+      'type': 'text',
+      'text': text,
       'senderId': currentUser!.uid,
       'timestamp': ServerValue.timestamp,
+    });
+  }
+
+  Future<void> _sendMessageData(Map<String, dynamic> message) async {
+    final messageRef = _chatRef.child('messages').push();
+    final lastMessage = {
+      'text': message['text'],
+      'timestamp': message['timestamp'],
+      'senderId': message['senderId'],
     };
 
-    // Actualizar el mensaje y el último mensaje en una sola transacción
-    await _chatRef.update({
-      'messages/${messageRef.key}': message,
-      'lastMessage': {
-        'text': message['text'],
-        'timestamp': message['timestamp'],
-        'senderId': message['senderId'],
-      },
-    });
+    await _chatRef.child('messages').child(messageRef.key!).set(message);
+    await ChatService.updateLastMessage(
+      chatId: chatId,
+      currentUserId: currentUser!.uid,
+      otherUserId: widget.otherUserId,
+      lastMessage: lastMessage,
+    );
+  }
 
-    _messageController.clear();
+  void _showAttachmentOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text(
+                'Adjuntar',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+            ),
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Colors.greenAccent[100],
+                child: const Icon(Icons.image_outlined),
+              ),
+              title: const Text('Imagen'),
+              subtitle: const Text('Galería o cámara'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _showImageSourceOptions();
+              },
+            ),
+            ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Colors.pinkAccent[100],
+                child: const Icon(Icons.description_outlined),
+              ),
+              title: const Text('Documento'),
+              subtitle: const Text('PDF, Word, Excel y más'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickDocument();
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showImageSourceOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Galería'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Cámara'),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+
+      final fileName = '${const Uuid().v4()}${p.extension(picked.path)}';
+      await _uploadAndSendAttachment(
+        file: File(picked.path),
+        type: 'image',
+        fileName: fileName,
+        previewText: '📷 Imagen',
+      );
+    } catch (e) {
+      _showErrorSnackBar('No se pudo adjuntar la imagen: $e');
+    }
+  }
+
+  Future<void> _pickDocument() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(withData: false);
+      if (result == null || result.files.isEmpty) return;
+
+      final platformFile = result.files.first;
+      final filePath = platformFile.path;
+      if (filePath == null) {
+        _showErrorSnackBar('No se pudo leer el archivo seleccionado');
+        return;
+      }
+
+      final fileName = platformFile.name;
+      await _uploadAndSendAttachment(
+        file: File(filePath),
+        type: 'document',
+        fileName: fileName,
+        previewText: '📎 $fileName',
+      );
+    } catch (e) {
+      _showErrorSnackBar('No se pudo adjuntar el documento: $e');
+    }
+  }
+
+  Future<void> _uploadAndSendAttachment({
+    required File file,
+    required String type,
+    required String fileName,
+    required String previewText,
+  }) async {
+    setState(() => _isUploadingAttachment = true);
+
+    try {
+      final messageRef = _chatRef.child('messages').push();
+      final storagePath = 'chat_attachments/$chatId/${messageRef.key}_$fileName';
+      final storageRef = FirebaseStorage.instance.ref().child(storagePath);
+
+      await storageRef.putFile(file);
+      final downloadUrl = await storageRef.getDownloadURL();
+
+      await _sendMessageData({
+        'type': type,
+        'text': previewText,
+        'fileUrl': downloadUrl,
+        'fileName': fileName,
+        'senderId': currentUser!.uid,
+        'timestamp': ServerValue.timestamp,
+      });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Archivo enviado'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      _showErrorSnackBar('Error al subir el archivo: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isUploadingAttachment = false);
+      }
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_accessDenied) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.lock_outline, size: 48, color: Colors.grey),
+                const SizedBox(height: 16),
+                const Text('No tienes acceso a esta conversación'),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Volver'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -133,8 +331,11 @@ class _ChatScreenState extends State<ChatScreen> {
                         selectedGroup = null;
                       }
 
-                      // Actualizar el grupo del chat para el usuario actual
-                      await _chatRef.child('userGroups').child(currentUser!.uid).set(selectedGroup);
+                      await ChatService.setUserGroup(
+                        chatId: chatId,
+                        userId: currentUser!.uid,
+                        group: selectedGroup,
+                      );
                       
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
@@ -222,12 +423,15 @@ class _ChatScreenState extends State<ChatScreen> {
                       final message = messageList[index].value as Map<dynamic, dynamic>;
                       final isMe = message['senderId'] == currentUser!.uid;
 
-                      return Align(
-                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                        child: _messageBubble(
-                          text: message['text'].toString(),
-                          time: _formatTimestamp(message['timestamp'] as int),
-                          isMe: isMe,
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Align(
+                          alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                          child: _messageBubble(
+                            message: message,
+                            time: _formatTimestamp(message['timestamp'] as int),
+                            isMe: isMe,
+                          ),
                         ),
                       );
                     },
@@ -247,8 +451,17 @@ class _ChatScreenState extends State<ChatScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.attach_file, color: Colors.white),
-                      onPressed: () {},
+                      icon: _isUploadingAttachment
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.attach_file, color: Colors.white),
+                      onPressed: _isUploadingAttachment ? null : _showAttachmentOptions,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -293,7 +506,79 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 }
 
-Widget _messageBubble({required String text, required String time, required bool isMe}) {
+Widget _messageBubble({
+  required Map<dynamic, dynamic> message,
+  required String time,
+  required bool isMe,
+}) {
+  final type = message['type'] as String? ?? 'text';
+  final text = message['text']?.toString() ?? '';
+  final fileUrl = message['fileUrl'] as String?;
+  final fileName = message['fileName'] as String?;
+
+  Widget content;
+  switch (type) {
+    case 'image':
+      content = ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: fileUrl != null
+            ? Image.network(
+                fileUrl,
+                width: 220,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, progress) {
+                  if (progress == null) return child;
+                  return const SizedBox(
+                    width: 220,
+                    height: 160,
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                },
+                errorBuilder: (_, __, ___) => Text(
+                  text,
+                  style: const TextStyle(color: Colors.black, fontSize: 15),
+                ),
+              )
+            : Text(text, style: const TextStyle(color: Colors.black, fontSize: 15)),
+      );
+      break;
+    case 'document':
+      content = InkWell(
+        onTap: fileUrl != null
+            ? () async {
+                final uri = Uri.parse(fileUrl);
+                if (await canLaunchUrl(uri)) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              }
+            : null,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.insert_drive_file_outlined, size: 28),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                fileName ?? text,
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 15,
+                  decoration: TextDecoration.underline,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+      break;
+    default:
+      content = Text(
+        text,
+        style: const TextStyle(color: Colors.black, fontSize: 15),
+      );
+  }
+
   return Container(
     constraints: const BoxConstraints(maxWidth: 260),
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -312,13 +597,7 @@ Widget _messageBubble({required String text, required String time, required bool
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(
-          text,
-          style: const TextStyle(
-            color: Colors.black,
-            fontSize: 15,
-          ),
-        ),
+        content,
         const SizedBox(height: 6),
         Text(
           time,
@@ -330,4 +609,4 @@ Widget _messageBubble({required String text, required String time, required bool
       ],
     ),
   );
-} 
+}

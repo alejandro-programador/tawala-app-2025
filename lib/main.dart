@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:tawalaapp/screens/auth/login.dart';
 import 'package:tawalaapp/config/routes.dart';
 import 'screens/auth/register.dart';
+import 'package:tawalaapp/config/app_theme.dart';
 import 'package:tawalaapp/providers/user_provider.dart';
 
 void main() async {
@@ -31,11 +32,7 @@ class MyApp extends StatelessWidget {
       child: MaterialApp(
         title: 'TawalaApp',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          primarySwatch: Colors.pink,
-          scaffoldBackgroundColor: Colors.grey[100],
-          visualDensity: VisualDensity.adaptivePlatformDensity,
-        ),
+        theme: AppTheme.light,
         initialRoute: AppRoutes.login,
         onGenerateRoute: AppRoutes.generateRoute,
       ),

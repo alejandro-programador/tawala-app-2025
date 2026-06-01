@@ -114,6 +114,9 @@ class _InitChatScreenState extends State<InitChatScreen> {
                           itemBuilder: (context, index) {
                             final userData = users[index].data() as Map<String, dynamic>;
                             final userId = users[index].id;
+                            if (userId == user.uid) {
+                              return const SizedBox.shrink();
+                            }
                             final isSelected = userId == selectedUserId;
 
                             return Container(

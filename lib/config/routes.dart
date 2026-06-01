@@ -6,6 +6,8 @@ import 'package:tawalaapp/screens/content/init_chat.dart';
 import 'package:tawalaapp/screens/content/user/profile.dart';
 import 'package:tawalaapp/screens/content/contact_us.dart';
 import 'package:tawalaapp/screens/crypt/encrypt.dart';
+import 'package:tawalaapp/screens/content/settings_screen.dart';
+import 'package:tawalaapp/screens/content/help_screen.dart';
 
 class AppRoutes {
   // Auth routes
@@ -21,6 +23,7 @@ class AppRoutes {
   static const String initChat = '/init-chat';
   static const String encrypt = '/encrypt';
   static const String contactUs = '/contact-us';
+  static const String help = '/help';
 
   static void openEncrypt(BuildContext context) {
     Navigator.pushNamed(context, encrypt);
@@ -30,8 +33,8 @@ class AppRoutes {
     Navigator.pushNamed(context, contactUs);
   }
 
-  static Route<dynamic> generateRoute(RouteSettings settings) {
-    final String? routeName = settings.name;
+  static Route<dynamic> generateRoute(RouteSettings routeSettings) {
+    final String? routeName = routeSettings.name;
     
     if (routeName == null) {
       return _buildErrorRoute();
@@ -59,14 +62,10 @@ class AppRoutes {
       return MaterialPageRoute(builder: (_) => const EncryptScreen());
     } else if (routeName == contactUs) {
       return MaterialPageRoute(builder: (_) => const ContactUsScreen());
-    } else if (routeName == settings) {
-      return MaterialPageRoute(
-        builder: (_) => Scaffold(
-          body: Center(
-            child: Text('Settings Screen - To be implemented'),
-          ),
-        ),
-      );
+    } else if (routeName == AppRoutes.settings) {
+      return MaterialPageRoute(builder: (_) => const SettingsScreen());
+    } else if (routeName == help) {
+      return MaterialPageRoute(builder: (_) => const HelpScreen());
     }
 
     return _buildErrorRoute();

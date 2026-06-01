@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_database/firebase_database.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:tawalaapp/config/routes.dart';
 import 'package:tawalaapp/screens/content/calls.dart';
 import 'package:tawalaapp/screens/content/status.dart';
 import 'package:tawalaapp/screens/content/user/profile.dart';
+import 'package:tawalaapp/services/chat_service.dart';
 import 'chat.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -17,7 +17,6 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final currentUser = FirebaseAuth.instance.currentUser;
-  final DatabaseReference _messagesRef = FirebaseDatabase.instance.ref().child('messages');
   int _selectedTabIndex = 0;
   int _selectedBottomIndex = 0;
 
@@ -102,10 +101,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Navigator.pushNamed(context, AppRoutes.profile);
                           break;
                         case 'settings':
-                          // Implementar configuración
+                          Navigator.pushNamed(context, AppRoutes.settings);
                           break;
                         case 'help':
-                          // Implementar ayuda
+                          Navigator.pushNamed(context, AppRoutes.help);
                           break;
                       }
                     },
@@ -276,7 +275,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             // Chat list
             Expanded(
               child: StreamBuilder(
-                stream: _messagesRef.orderByChild('lastMessage/timestamp').onValue,
+                stream: ChatService.userChatsRef(currentUser!.uid)
+                    .orderByChild('lastMessage/timestamp')
+                    .onValue,
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
                     print('Error en StreamBuilder: ${snapshot.error}');
@@ -329,44 +330,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           .map((key, value) => MapEntry(key.toString(), value)),
                     );
 
-                    // Filtrar chats donde el usuario actual es participante
                     final userChats = chats.entries.where((chat) {
-                      try {
-                        final chatData = chat.value as Map<dynamic, dynamic>;
-                        final users = chatData['users'] as Map<dynamic, dynamic>;
-                        
-                        // Verificar si el usuario es participante del chat
-                        if (!users.containsKey(currentUser!.uid)) {
-                          return false;
-                        }
-
-                        // Si estamos en la pestaña "Todo", mostrar todos los chats
-                        if (_selectedTabIndex == 0) {
-                          return true;
-                        }
-
-                        // Obtener el grupo del chat para el usuario actual
-                        final userGroups = chatData['userGroups'] as Map<dynamic, dynamic>?;
-                        final userGroup = userGroups?[currentUser!.uid] as String?;
-                        
-                        // Comparar con el grupo seleccionado
-                        return userGroup == _getGroupForTab(_selectedTabIndex);
-                      } catch (e) {
-                        print('Error al procesar chat ${chat.key}: $e');
-                        return false;
+                      final chatData = chat.value as Map<dynamic, dynamic>;
+                      if (_selectedTabIndex == 0) {
+                        return true;
                       }
+                      final group = chatData['group'] as String?;
+                      return group == _getGroupForTab(_selectedTabIndex);
                     }).toList();
 
-                    // Ordenar por timestamp del último mensaje (descendente)
                     userChats.sort((a, b) {
-                      try {
-                        final aTimestamp = (a.value['lastMessage']['timestamp'] as int?) ?? 0;
-                        final bTimestamp = (b.value['lastMessage']['timestamp'] as int?) ?? 0;
-                        return bTimestamp.compareTo(aTimestamp);
-                      } catch (e) {
-                        print('Error al ordenar chats: $e');
-                        return 0;
-                      }
+                      final aData = a.value as Map<dynamic, dynamic>;
+                      final bData = b.value as Map<dynamic, dynamic>;
+                      final aTs = (aData['lastMessage'] as Map?)?['timestamp'];
+                      final bTs = (bData['lastMessage'] as Map?)?['timestamp'];
+                      final aTimestamp = aTs is int ? aTs : 0;
+                      final bTimestamp = bTs is int ? bTs : 0;
+                      return bTimestamp.compareTo(aTimestamp);
                     });
 
                     if (userChats.isEmpty) {
@@ -392,10 +372,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         try {
                           final chat = userChats[index];
                           final chatData = chat.value as Map<dynamic, dynamic>;
-                          final lastMessage = chatData['lastMessage'] as Map<dynamic, dynamic>;
-                          final otherUserId = (chatData['users'] as Map<dynamic, dynamic>)
-                              .keys
-                              .firstWhere((uid) => uid != currentUser!.uid);
+                          final lastMessage =
+                              chatData['lastMessage'] as Map<dynamic, dynamic>? ?? {};
+                          final otherUserId = chatData['otherUserId'] as String?;
+                          if (otherUserId == null) {
+                            return const SizedBox.shrink();
+                          }
 
                           return FutureBuilder<DocumentSnapshot>(
                             future: FirebaseFirestore.instance.collection('users').doc(otherUserId).get(),

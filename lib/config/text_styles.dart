@@ -1,98 +1,55 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class AppTextStyles {
-  // Display styles
-  static const TextStyle displayLarge = TextStyle(
-    fontSize: 57,
-    fontWeight: FontWeight.w400,
-    letterSpacing: -0.25,
-  );
+  static TextStyle _base({
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    double letterSpacing = 0,
+  }) {
+    return GoogleFonts.scopeOne(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+    );
+  }
 
-  static const TextStyle displayMedium = TextStyle(
-    fontSize: 45,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-  );
+  static TextStyle get displayLarge =>
+      _base(fontSize: 57, letterSpacing: -0.25);
 
-  static const TextStyle displaySmall = TextStyle(
-    fontSize: 36,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-  );
+  static TextStyle get displayMedium => _base(fontSize: 45);
 
-  // Headline styles
-  static const TextStyle headlineLarge = TextStyle(
-    fontSize: 32,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-  );
+  static TextStyle get displaySmall => _base(fontSize: 36);
 
-  static const TextStyle headlineMedium = TextStyle(
-    fontSize: 28,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-  );
+  static TextStyle get headlineLarge => _base(fontSize: 32);
 
-  static const TextStyle headlineSmall = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-  );
+  static TextStyle get headlineMedium => _base(fontSize: 28);
 
-  // Title styles
-  static const TextStyle titleLarge = TextStyle(
-    fontSize: 22,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0,
-  );
+  static TextStyle get headlineSmall => _base(fontSize: 24);
 
-  static const TextStyle titleMedium = TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.15,
-  );
+  static TextStyle get titleLarge => _base(fontSize: 22);
 
-  static const TextStyle titleSmall = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.1,
-  );
+  static TextStyle get titleMedium =>
+      _base(fontSize: 16, fontWeight: FontWeight.w500, letterSpacing: 0.15);
 
-  // Label styles
-  static const TextStyle labelLarge = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.1,
-  );
+  static TextStyle get titleSmall =>
+      _base(fontSize: 14, fontWeight: FontWeight.w500, letterSpacing: 0.1);
 
-  static const TextStyle labelMedium = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.5,
-  );
+  static TextStyle get labelLarge =>
+      _base(fontSize: 14, fontWeight: FontWeight.w500, letterSpacing: 0.1);
 
-  static const TextStyle labelSmall = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w500,
-    letterSpacing: 0.5,
-  );
+  static TextStyle get labelMedium =>
+      _base(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: 0.5);
 
-  // Body styles
-  static const TextStyle bodyLarge = TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0.5,
-  );
+  static TextStyle get labelSmall =>
+      _base(fontSize: 11, fontWeight: FontWeight.w500, letterSpacing: 0.5);
 
-  static const TextStyle bodyMedium = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0.25,
-  );
+  static TextStyle get bodyLarge =>
+      _base(fontSize: 16, letterSpacing: 0.5);
 
-  static const TextStyle bodySmall = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 0.4,
-  );
-} 
+  static TextStyle get bodyMedium =>
+      _base(fontSize: 14, letterSpacing: 0.25);
+
+  static TextStyle get bodySmall =>
+      _base(fontSize: 12, letterSpacing: 0.4);
+}

@@ -1,0 +1,44 @@
+{
+  "rules": {
+    "messages": {
+      ".read": false,
+      ".write": false,
+      "$chatId": {
+        ".read": "auth != null && data.child('users').child(auth.uid).exists()",
+        ".write": "auth != null && (!data.exists() ? newData.child('users').child(auth.uid).exists() : data.child('users').child(auth.uid).exists())",
+        "users": {
+          ".read": "auth != null && data.parent().child('users').child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && (auth.uid == $uid || (!data.parent().parent().exists() && newData.parent().parent().child('users').child(auth.uid).exists()))"
+          }
+        },
+        "lastMessage": {
+          ".read": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists()"
+        },
+        "createdAt": {
+          ".write": "auth != null && !data.exists() && newData.parent().child('users').child(auth.uid).exists()"
+        },
+        "messages": {
+          ".read": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists()"
+        },
+        "userGroups": {
+          ".read": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists()",
+          "$userId": {
+            ".write": "auth != null && auth.uid == $userId && root.child('messages').child($chatId).child('users').child(auth.uid).exists()"
+          }
+        }
+      }
+    },
+    "userChats": {
+      "$userId": {
+        ".read": "auth != null && auth.uid == $userId",
+        ".indexOn": ["lastMessage/timestamp"],
+        "$chatId": {
+          ".write": "auth != null && root.child('messages').child($chatId).child('users').child(auth.uid).exists() && root.child('messages').child($chatId).child('users').child($userId).exists()"
+        }
+      }
+    }
+  }
+}
